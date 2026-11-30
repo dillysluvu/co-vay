@@ -7,7 +7,7 @@ Web học và chơi cờ vây bằng tiếng Việt, gồm bài học tương t�
 ## Tính năng
 
 - **8 bài học tương tác**: bàn cờ, khí, bắt quân, tự sát, luật ko, mắt và sự sống, tính điểm, khai cuộc.
-- **Chơi cờ**: bàn 9×9, 13×13, 19×19; đấu với AI 3 mức độ hoặc hai người cùng thiết bị.
+- **Chơi cờ**: bàn 9×9, 13×13, 19×19; đấu với AI 3 mức độ, hai người cùng thiết bị, hoặc online qua mã phòng trên hai thiết bị khác nhau.
 - **Luật đầy đủ**: bắt quân, ko, siêu ko, tự sát, bỏ lượt, đầu hàng, hoàn tác.
 - **Tính điểm**: đánh dấu quân chết, đếm lãnh thổ, komi, xem kết quả.
 - **Tiện ích**: giao diện sáng/tối, lưu tiến độ và cài đặt trong trình duyệt, âm thanh, điều khiển bàn cờ bằng bàn phím.
@@ -42,8 +42,8 @@ npm test         # chạy 20 bài kiểm thử
 ```text
 src/
   components/     Header, Footer, LogoMark, Board
-  pages/          Home, Learn, Play
-  lib/            luật cờ, AI, bài học, router, tiến độ, âm thanh
+  pages/          Home, Learn, Play, Online
+  lib/            luật cờ, AI, bài học, router, tiến độ, âm thanh, chơi online
   styles/         tokens, base, components, pages
 design-system/
   c-v-y/          MASTER.md và ghi chú thiết kế

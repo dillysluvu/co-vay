@@ -30,6 +30,9 @@ export function Footer() {
             <li>
               <a href="#/choi">Chơi với máy</a>
             </li>
+            <li>
+              <a href="#/online">Chơi online</a>
+            </li>
           </ul>
         </div>
 

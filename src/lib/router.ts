@@ -4,6 +4,7 @@ export type Route =
   | { name: 'home' }
   | { name: 'learn'; lessonId?: string }
   | { name: 'play' }
+  | { name: 'online'; code?: string }
 
 export function parseHash(hash: string): Route {
   const raw = hash.replace(/^#/, '').split('?')[0]
@@ -15,6 +16,9 @@ export function parseHash(hash: string): Route {
   }
   if (parts[0] === 'choi') {
     return { name: 'play' }
+  }
+  if (parts[0] === 'online') {
+    return { name: 'online', code: parts[1] }
   }
   return { name: 'home' }
 }

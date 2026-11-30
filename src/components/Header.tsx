@@ -43,6 +43,13 @@ export function Header({ route, theme, onToggleTheme }: HeaderProps) {
           >
             Chơi
           </a>
+          <a
+            className="nav-link"
+            href="#/online"
+            aria-current={route.name === 'online' ? 'page' : undefined}
+          >
+            Online
+          </a>
         </nav>
 
         <div className="header-actions">

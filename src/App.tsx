@@ -3,6 +3,8 @@ import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { Home } from './pages/Home'
 import { Learn } from './pages/Learn'
+import { lazy, Suspense } from 'react'
+const Online = lazy(() => import('./pages/Online').then((module) => ({ default: module.Online })))
 import { Play } from './pages/Play'
 import { useRoute } from './lib/router'
 import { useTheme } from './lib/theme'
@@ -35,6 +37,11 @@ export default function App() {
         {route.name === 'home' && <Home />}
         {route.name === 'learn' && <Learn lessonId={route.lessonId} />}
         {route.name === 'play' && <Play />}
+        {route.name === 'online' && (
+          <Suspense fallback={<div className="container">Đang tải phòng chơi...</div>}>
+            <Online />
+          </Suspense>
+        )}
       </main>
 
       <Footer />

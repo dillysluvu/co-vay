@@ -50,7 +50,7 @@ const features = [
   {
     icon: UsersThree,
     title: 'Chơi cùng nhau',
-    text: 'Chế độ hai người trên cùng một thiết bị, hoàn tác, bỏ lượt, đếm điểm và đánh dấu quân chết. Không cần tài khoản.',
+    text: 'Hai người trên cùng một thiết bị, hoặc online qua mã phòng trên hai thiết bị khác nhau. Không cần tài khoản.',
   },
 ]
 
@@ -333,6 +333,10 @@ export function Home() {
               <a className="btn btn-ghost" href="#/hoc/ban-co">
                 Xem bài học
                 <ArrowRight size={16} aria-hidden="true" />
+              </a>
+              <a className="btn btn-ghost" href="#/online">
+                <UsersThree size={18} aria-hidden="true" />
+                Chơi online
               </a>
             </div>
           </div>
