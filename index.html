@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Học cờ vây từ con số 0 với bài học tương tác, rồi chơi những ván đấu thật với AI vừa sức trên bàn cờ 9×9, 13×13 và 19×19."
+    />
+    <meta name="theme-color" content="#0f172a" />
+    <meta property="og:title" content="Cờ Vây — Một bàn cờ. Vô hạn cách nghĩ." />
+    <meta
+      property="og:description"
+      content="Học cờ vây từ con số 0 với bài học tương tác, rồi chơi những ván đấu thật với AI vừa sức."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="vi_VN" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem('covy.theme.v1')
+          const theme =
+            saved === 'light' || saved === 'dark'
+              ? saved
+              : window.matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'dark'
+          document.documentElement.dataset.theme = theme
+          const meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) {
+            meta.setAttribute(
+              'content',
+              theme === 'light' ? '#f7f3ea' : '#0f172a',
+            )
+          }
+        } catch {
+          // Nếu localStorage bị chặn, CSS mặc định vẫn hiển thị đúng.
+        }
+      })()
+    </script>
+    <title>Cờ Vây — Một bàn cờ. Vô hạn cách nghĩ.</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
