@@ -2,6 +2,8 @@
 
 Web học và chơi cờ vây bằng tiếng Việt, gồm bài học tương tác và bàn cờ chơi được với máy hoặc hai người.
 
+**Demo:** https://co-vay-two.vercel.app
+
 ## Tính năng
 
 - **8 bài học tương tác**: bàn cờ, khí, bắt quân, tự sát, luật ko, mắt và sự sống, tính điểm, khai cuộc.
