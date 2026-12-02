@@ -492,6 +492,10 @@ export function useOnlineRoom(code: string | null, name: string): OnlineRoomApi 
           }
           roomRef.current = claimed
           setRoom(claimed)
+          setPeerOnline(Boolean(parsed.guestId && parsed.guestOnline))
+          if (parsed.guestId && parsed.guestOnline) {
+            peerLastSeenRef.current = Date.now()
+          }
           publishState(claimed)
         } else {
           const nextRole: OnlineRoomApi['role'] =
@@ -594,6 +598,8 @@ export function useOnlineRoom(code: string | null, name: string): OnlineRoomApi 
 
       const now = Date.now()
       if (currentRoom.guestId === parsed.from) {
+        peerLastSeenRef.current = now
+        setPeerOnline(true)
         const next: RoomState = {
           ...currentRoom,
           guestName: parsed.name || currentRoom.guestName,
@@ -608,6 +614,8 @@ export function useOnlineRoom(code: string | null, name: string): OnlineRoomApi 
         return
       }
       if (currentRoom.guestId === null || (!currentRoom.guestOnline && currentRoom.status === 'waiting')) {
+        peerLastSeenRef.current = now
+        setPeerOnline(true)
         const next: RoomState = {
           ...currentRoom,
           guestId: parsed.from,
