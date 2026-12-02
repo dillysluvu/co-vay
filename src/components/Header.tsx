@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CaretDown, List, Moon, Sun, X } from '@phosphor-icons/react'
 import { LogoMark } from './LogoMark'
+import { GAME_CATALOG } from '../lib/catalog'
 import type { Route } from '../lib/router'
 import type { Theme } from '../lib/theme'
 
@@ -9,16 +10,6 @@ interface HeaderProps {
   theme: Theme
   onToggleTheme: () => void
 }
-
-const GAMES = [
-  { href: '#/choi', label: 'Cờ vây', note: '19×19 · đấu đất' },
-  { href: '#/caro', label: 'Caro', note: '15×15 · năm quân' },
-  { href: '#/chess', label: 'Cờ vua', note: '8×8 · chiếu hết' },
-  { href: '#/xiangqi', label: 'Cờ tướng', note: '9×10 · cung tướng' },
-  { href: '#/shogi', label: 'Shogi', note: '9×9 · thả quân' },
-]
-
-const GAME_ROUTES = new Set(['play', 'caro', 'chess', 'xiangqi', 'shogi', 'games'])
 
 export function Header({ route, theme, onToggleTheme }: HeaderProps) {
   const [gamesOpen, setGamesOpen] = useState(false)
@@ -29,7 +20,23 @@ export function Header({ route, theme, onToggleTheme }: HeaderProps) {
     setMobileOpen(false)
   }, [route.name])
 
-  const gamesActive = GAME_ROUTES.has(route.name)
+  const learnActive =
+    route.name === 'learn-hub' ||
+    route.name === 'learn' ||
+    ((route.name === 'caro' ||
+      route.name === 'chess' ||
+      route.name === 'xiangqi' ||
+      route.name === 'shogi') &&
+      route.tab === 'hoc')
+
+  const gamesActive =
+    route.name === 'games' ||
+    route.name === 'play' ||
+    ((route.name === 'caro' ||
+      route.name === 'chess' ||
+      route.name === 'xiangqi' ||
+      route.name === 'shogi') &&
+      route.tab !== 'hoc')
 
   return (
     <header className="site-header">
@@ -70,16 +77,16 @@ export function Header({ route, theme, onToggleTheme }: HeaderProps) {
             </button>
             {gamesOpen && (
               <div className="nav-menu" role="menu" aria-label="Các bàn cờ">
-                {GAMES.map((game) => (
+                {GAME_CATALOG.map((game) => (
                   <a
-                    key={game.href}
-                    href={game.href}
+                    key={game.id}
+                    href={game.playHref}
                     role="menuitem"
                     className="nav-menu-link"
                     onClick={() => setGamesOpen(false)}
                   >
-                    <span>{game.label}</span>
-                    <small>{game.note}</small>
+                    <span>{game.name}</span>
+                    <small>{game.shortNote}</small>
                   </a>
                 ))}
                 <a
@@ -88,16 +95,16 @@ export function Header({ route, theme, onToggleTheme }: HeaderProps) {
                   className="nav-menu-all"
                   onClick={() => setGamesOpen(false)}
                 >
-                  Xem tất cả trò chơi
+                  So sánh năm bàn cờ
                 </a>
               </div>
             )}
           </div>
 
           <a
-            className="nav-link"
+            className={`nav-link ${learnActive ? 'is-current' : ''}`}
             href="#/hoc"
-            aria-current={route.name === 'learn' ? 'page' : undefined}
+            aria-current={route.name === 'learn-hub' ? 'page' : undefined}
           >
             Học
           </a>
@@ -160,14 +167,14 @@ export function Header({ route, theme, onToggleTheme }: HeaderProps) {
             Trang chủ
           </a>
           <span className="mobile-nav-label">Năm bàn cờ</span>
-          {GAMES.map((game) => (
+          {GAME_CATALOG.map((game) => (
             <a
-              key={game.href}
-              href={game.href}
+              key={game.id}
+              href={game.playHref}
               onClick={() => setMobileOpen(false)}
             >
-              <span>{game.label}</span>
-              <small>{game.note}</small>
+              <span>{game.name}</span>
+              <small>{game.shortNote}</small>
             </a>
           ))}
           <a
@@ -175,14 +182,16 @@ export function Header({ route, theme, onToggleTheme }: HeaderProps) {
             className="mobile-nav-all"
             onClick={() => setMobileOpen(false)}
           >
-            Xem tất cả trò chơi
+            So sánh năm bàn cờ
           </a>
           <span className="mobile-nav-label">Khám phá</span>
           <a href="#/hoc" onClick={() => setMobileOpen(false)}>
-            Học luật cờ vây
+            <span>Học viện Kỳ Đạo</span>
+            <small>28 bài · 5 bộ môn</small>
           </a>
           <a href="#/online" onClick={() => setMobileOpen(false)}>
-            Chơi online · mã phòng
+            <span>Chơi online</span>
+            <small>Mã phòng</small>
           </a>
         </nav>
       )}

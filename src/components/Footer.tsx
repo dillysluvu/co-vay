@@ -1,4 +1,5 @@
 import { LogoMark } from './LogoMark'
+import { GAME_CATALOG } from '../lib/catalog'
 
 export function Footer() {
   return (
@@ -21,21 +22,11 @@ export function Footer() {
         <div className="footer-col">
           <h2>Bàn cờ</h2>
           <ul>
-            <li>
-              <a href="#/choi">Cờ vây</a>
-            </li>
-            <li>
-              <a href="#/caro">Caro</a>
-            </li>
-            <li>
-              <a href="#/chess">Cờ vua</a>
-            </li>
-            <li>
-              <a href="#/xiangqi">Cờ tướng</a>
-            </li>
-            <li>
-              <a href="#/shogi">Shogi</a>
-            </li>
+            {GAME_CATALOG.map((game) => (
+              <li key={game.id}>
+                <a href={game.playHref}>{game.name}</a>
+              </li>
+            ))}
           </ul>
         </div>
 
@@ -43,16 +34,13 @@ export function Footer() {
           <h2>Khám phá</h2>
           <ul>
             <li>
-              <a href="#/tro-choi">Tất cả trò chơi</a>
+              <a href="#/tro-choi">So sánh năm bàn cờ</a>
             </li>
             <li>
-              <a href="#/hoc/ban-co">Học cờ vây</a>
+              <a href="#/hoc">Học viện Kỳ Đạo</a>
             </li>
             <li>
               <a href="#/online">Chơi online</a>
-            </li>
-            <li>
-              <a href="#/online">Kết bạn &amp; mời phòng</a>
             </li>
           </ul>
         </div>

@@ -106,7 +106,13 @@ function colorName(color: XqColor): string {
   return color === 'r' ? 'Đỏ' : 'Đen'
 }
 
-export function Xiangqi({ tab = 'choi' }: { tab?: GameTab }) {
+export function Xiangqi({
+  tab = 'choi',
+  lessonId,
+}: {
+  tab?: GameTab
+  lessonId?: string
+}) {
   if (tab === 'hoc') {
     return (
       <div className="game-page">
@@ -116,7 +122,7 @@ export function Xiangqi({ tab = 'choi' }: { tab?: GameTab }) {
           learnHref="#/xiangqi/hoc"
           learnLabel="Học luật cờ tướng"
         />
-        <XiangqiLessons />
+        <XiangqiLessons lessonId={lessonId} />
       </div>
     )
   }

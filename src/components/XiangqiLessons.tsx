@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { GameLessonLayout, type LessonFeedback } from './GameLessonLayout'
 import { XiangqiBoard } from './XiangqiBoard'
 import { XIANGQI_LESSONS, type XiangqiLesson } from '../lib/xiangqiLessons'
@@ -24,9 +24,13 @@ function setupBoard(lesson: XiangqiLesson): XqBoard {
   return board
 }
 
-export function XiangqiLessons() {
+export function XiangqiLessons({ lessonId }: { lessonId?: string }) {
   const { completed, complete } = useGameProgress('xiangqi')
-  const [activeId, setActiveId] = useState(XIANGQI_LESSONS[0].id)
+  const [activeId, setActiveId] = useState(() =>
+    lessonId && XIANGQI_LESSONS.some((item) => item.id === lessonId)
+      ? lessonId
+      : XIANGQI_LESSONS[0].id,
+  )
   const lesson =
     XIANGQI_LESSONS.find((item) => item.id === activeId) ?? XIANGQI_LESSONS[0]
   const [board, setBoard] = useState<XqBoard>(() => setupBoard(lesson))
@@ -50,6 +54,15 @@ export function XiangqiLessons() {
     setActiveId(id)
     reset(next)
   }
+
+  useEffect(() => {
+    if (!lessonId) return
+    const next = XIANGQI_LESSONS.find((item) => item.id === lessonId)
+    if (next && next.id !== activeId) {
+      setActiveId(next.id)
+      reset(next)
+    }
+  }, [lessonId])
 
   function handleMove(from: number, to: number) {
     if (success) return

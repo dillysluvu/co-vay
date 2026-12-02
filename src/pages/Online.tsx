@@ -344,7 +344,7 @@ export function Online() {
             </p>
           </div>
           <div className="play-hero-actions">
-            <a className="btn btn-secondary" href="#/choi">
+            <a className="btn btn-secondary" href="#/tro-choi">
               <GameController size={18} aria-hidden="true" />
               Chơi với máy
             </a>

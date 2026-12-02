@@ -117,7 +117,13 @@ function initialKey(): string {
   return positionKey(createShogiPosition())
 }
 
-export function Shogi({ tab = 'choi' }: { tab?: GameTab }) {
+export function Shogi({
+  tab = 'choi',
+  lessonId,
+}: {
+  tab?: GameTab
+  lessonId?: string
+}) {
   if (tab === 'hoc') {
     return (
       <div className="game-page">
@@ -127,7 +133,7 @@ export function Shogi({ tab = 'choi' }: { tab?: GameTab }) {
           learnHref="#/shogi/hoc"
           learnLabel="Học luật shogi"
         />
-        <ShogiLessons />
+        <ShogiLessons lessonId={lessonId} />
       </div>
     )
   }

@@ -4,14 +4,15 @@ export type GameTab = 'choi' | 'hoc'
 
 export type Route =
   | { name: 'home' }
-  | { name: 'learn'; lessonId?: string }
+  | { name: 'learn-hub' }
+  | { name: 'learn'; lessonId: string }
   | { name: 'play' }
   | { name: 'online'; code?: string }
   | { name: 'games' }
-  | { name: 'caro'; tab?: GameTab }
-  | { name: 'chess'; tab?: GameTab }
-  | { name: 'xiangqi'; tab?: GameTab }
-  | { name: 'shogi'; tab?: GameTab }
+  | { name: 'caro'; tab?: GameTab; lessonId?: string }
+  | { name: 'chess'; tab?: GameTab; lessonId?: string }
+  | { name: 'xiangqi'; tab?: GameTab; lessonId?: string }
+  | { name: 'shogi'; tab?: GameTab; lessonId?: string }
 
 function parseTab(value: string | undefined): GameTab | undefined {
   if (value === 'hoc') return 'hoc'
@@ -25,7 +26,19 @@ export function parseHash(hash: string): Route {
 
   if (parts.length === 0) return { name: 'home' }
   if (parts[0] === 'hoc') {
-    return { name: 'learn', lessonId: parts[1] }
+    if (parts[1]) {
+      return { name: 'learn', lessonId: decodeURIComponent(parts[1]) }
+    }
+    return { name: 'learn-hub' }
+  }
+  if (parts[0] === 'co-vay') {
+    if (parts[1] === 'hoc') {
+      return {
+        name: 'learn',
+        lessonId: parts[2] ? decodeURIComponent(parts[2]) : 'ban-co',
+      }
+    }
+    return { name: 'play' }
   }
   if (parts[0] === 'choi') {
     return { name: 'play' }
@@ -36,17 +49,20 @@ export function parseHash(hash: string): Route {
   if (parts[0] === 'tro-choi') {
     return { name: 'games' }
   }
-  if (parts[0] === 'caro') {
-    return { name: 'caro', tab: parseTab(parts[1]) }
-  }
-  if (parts[0] === 'chess') {
-    return { name: 'chess', tab: parseTab(parts[1]) }
-  }
-  if (parts[0] === 'xiangqi') {
-    return { name: 'xiangqi', tab: parseTab(parts[1]) }
-  }
-  if (parts[0] === 'shogi') {
-    return { name: 'shogi', tab: parseTab(parts[1]) }
+  if (
+    parts[0] === 'caro' ||
+    parts[0] === 'chess' ||
+    parts[0] === 'xiangqi' ||
+    parts[0] === 'shogi'
+  ) {
+    return {
+      name: parts[0],
+      tab: parseTab(parts[1]),
+      lessonId:
+        parts[1] === 'hoc' && parts[2]
+          ? decodeURIComponent(parts[2])
+          : undefined,
+    }
   }
   return { name: 'home' }
 }

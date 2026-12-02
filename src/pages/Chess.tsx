@@ -93,7 +93,13 @@ function drawReason(game: Chess): string {
   return 'Hòa.'
 }
 
-export function ChessPage({ tab = 'choi' }: { tab?: GameTab }) {
+export function ChessPage({
+  tab = 'choi',
+  lessonId,
+}: {
+  tab?: GameTab
+  lessonId?: string
+}) {
   if (tab === 'hoc') {
     return (
       <div className="game-page">
@@ -103,7 +109,7 @@ export function ChessPage({ tab = 'choi' }: { tab?: GameTab }) {
           learnHref="#/chess/hoc"
           learnLabel="Học luật cờ vua"
         />
-        <ChessLessons />
+        <ChessLessons lessonId={lessonId} />
       </div>
     )
   }

@@ -7,6 +7,9 @@ import { Play } from './pages/Play'
 import { useRoute } from './lib/router'
 import { useTheme } from './lib/theme'
 
+const LearnHub = lazy(() =>
+  import('./pages/LearnHub').then((module) => ({ default: module.LearnHub })),
+)
 const Online = lazy(() =>
   import('./pages/Online').then((module) => ({ default: module.Online })),
 )
@@ -43,11 +46,25 @@ function LoadingPage({ label }: { label: string }) {
 export default function App() {
   const route = useRoute()
   const [theme, toggleTheme] = useTheme()
-  const lessonId = route.name === 'learn' ? route.lessonId : null
+  const lessonId =
+    route.name === 'learn' ||
+    route.name === 'caro' ||
+    route.name === 'chess' ||
+    route.name === 'xiangqi' ||
+    route.name === 'shogi'
+      ? route.lessonId ?? null
+      : null
+  const tab =
+    route.name === 'caro' ||
+    route.name === 'chess' ||
+    route.name === 'xiangqi' ||
+    route.name === 'shogi'
+      ? route.tab ?? null
+      : null
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' })
-  }, [route.name, lessonId])
+  }, [route.name, lessonId, tab])
 
   return (
     <>
@@ -66,6 +83,11 @@ export default function App() {
 
       <main id="main" tabIndex={-1}>
         {route.name === 'home' && <Home />}
+        {route.name === 'learn-hub' && (
+          <Suspense fallback={<LoadingPage label="Đang mở học viện Kỳ Đạo…" />}>
+            <LearnHub />
+          </Suspense>
+        )}
         {route.name === 'learn' && <Learn lessonId={route.lessonId} />}
         {route.name === 'play' && <Play />}
         {route.name === 'online' && (
@@ -80,26 +102,26 @@ export default function App() {
         )}
         {route.name === 'caro' && (
           <Suspense fallback={<LoadingPage label="Đang chuẩn bị bàn caro…" />}>
-            <Caro tab={route.tab} />
+            <Caro tab={route.tab} lessonId={route.lessonId} />
           </Suspense>
         )}
         {route.name === 'chess' && (
           <Suspense
             fallback={<LoadingPage label="Đang chuẩn bị bàn cờ vua…" />}
           >
-            <ChessPage tab={route.tab} />
+            <ChessPage tab={route.tab} lessonId={route.lessonId} />
           </Suspense>
         )}
         {route.name === 'xiangqi' && (
           <Suspense
             fallback={<LoadingPage label="Đang chuẩn bị bàn cờ tướng…" />}
           >
-            <Xiangqi tab={route.tab} />
+            <Xiangqi tab={route.tab} lessonId={route.lessonId} />
           </Suspense>
         )}
         {route.name === 'shogi' && (
           <Suspense fallback={<LoadingPage label="Đang chuẩn bị bàn shogi…" />}>
-            <Shogi tab={route.tab} />
+            <Shogi tab={route.tab} lessonId={route.lessonId} />
           </Suspense>
         )}
       </main>

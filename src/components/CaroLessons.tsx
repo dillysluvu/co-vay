@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CaroBoard } from './CaroBoard'
 import { GameLessonLayout, type LessonFeedback } from './GameLessonLayout'
 import {
@@ -31,9 +31,13 @@ function centerDistance(index: number): number {
   return Math.abs(xOf(index) - center) + Math.abs(yOf(index) - center)
 }
 
-export function CaroLessons() {
+export function CaroLessons({ lessonId }: { lessonId?: string }) {
   const { completed, complete } = useGameProgress('caro')
-  const [activeId, setActiveId] = useState(CARO_LESSONS[0].id)
+  const [activeId, setActiveId] = useState(() =>
+    lessonId && CARO_LESSONS.some((item) => item.id === lessonId)
+      ? lessonId
+      : CARO_LESSONS[0].id,
+  )
   const lesson =
     CARO_LESSONS.find((item) => item.id === activeId) ?? CARO_LESSONS[0]
 
@@ -57,6 +61,15 @@ export function CaroLessons() {
     setActiveId(id)
     reset(next)
   }
+
+  useEffect(() => {
+    if (!lessonId) return
+    const next = CARO_LESSONS.find((item) => item.id === lessonId)
+    if (next && next.id !== activeId) {
+      setActiveId(next.id)
+      reset(next)
+    }
+  }, [lessonId])
 
   function handlePlay(index: number) {
     if (success || board[index] !== 0) return

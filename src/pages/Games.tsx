@@ -1,370 +1,70 @@
+import { useState } from 'react'
 import {
   ArrowRight,
   Books,
-  Circle,
-  Crown,
-  Flag,
+  Compass,
   GameController,
-  GridFour,
-  Horse,
   Robot,
   Sparkle,
   UsersThree,
 } from '@phosphor-icons/react'
+import { GameThumb } from '../components/GameThumb'
+import {
+  GAME_CATALOG,
+  useAllProgress,
+  type GameCategory,
+} from '../lib/catalog'
 
-interface GameCard {
-  id: string
-  name: string
-  hanTu: string
-  tagline: string
-  description: string
-  playHref: string
-  learnHref: string
-  board: string
-  pieces: string
-  goal: string
-  lessons: string
-  accent: string
-  icon: typeof Circle
-  thumb: 'go' | 'caro' | 'chess' | 'xiangqi' | 'shogi'
-}
+type CategoryFilter = 'all' | GameCategory
 
-const GAMES: GameCard[] = [
+const STARTER_PICKS = [
   {
-    id: 'go',
-    name: 'Cờ vây',
-    hanTu: '圍棋',
-    tagline: 'Đấu đất, không chỉ ăn quân',
-    description:
-      'Bàn 9×9, 13×13 hoặc 19×19. Đặt quân để giành lãnh thổ, bắt nhóm quân hết khí và học cách cân bằng giữa tấn công với buông bỏ.',
-    playHref: '#/choi',
-    learnHref: '#/hoc/ban-co',
-    board: '9×9 · 13×13 · 19×19',
-    pieces: 'Quân đen & trắng',
-    goal: 'Nhiều lãnh thổ hơn sau khi đếm điểm',
-    lessons: '8 bài tương tác',
-    accent: 'jade',
-    icon: Circle,
-    thumb: 'go',
-  },
-  {
-    id: 'caro',
-    name: 'Caro',
-    hanTu: '五子棋',
-    tagline: 'Năm quân trên một đường',
-    description:
-      'Bàn 15×15. Ai nối được năm quân liên tiếp trước sẽ thắng. AI biết chặn bốn, mở ba và nhìn trước hai nước.',
-    playHref: '#/caro',
+    situation: 'Muốn một ván nhanh trong vài phút',
+    pick: 'Caro',
+    reason: 'Luật nối năm quân rõ ràng ngay từ nước đầu, rất hợp khởi động.',
+    href: '#/caro',
     learnHref: '#/caro/hoc',
-    board: '15×15',
-    pieces: 'Quân đen & trắng',
-    goal: 'Nối đủ 5 quân theo hàng, cột hoặc chéo',
-    lessons: '5 bài tương tác',
-    accent: 'amber',
-    icon: GridFour,
-    thumb: 'caro',
   },
   {
-    id: 'chess',
-    name: 'Cờ vua',
-    hanTu: '國際象棋',
-    tagline: 'Chiếu hết trong im lặng',
-    description:
-      'Luật FIDE đầy đủ: nhập thành, phong cấp, bắt tốt qua đường, chiếu hết và hòa. AI minimax ba mức độ, có gợi ý nước đi hợp lệ.',
-    playHref: '#/chess',
-    learnHref: '#/chess/hoc',
-    board: '8×8',
-    pieces: '16 quân mỗi bên',
-    goal: 'Chiếu hết vua đối phương',
-    lessons: '5 bài tương tác',
-    accent: 'slate',
-    icon: Horse,
-    thumb: 'chess',
+    situation: 'Thích dàn trận và chiếu hết kinh điển',
+    pick: 'Cờ vua · Cờ tướng',
+    reason:
+      'Quân cờ phân vai rõ rệt: kiểm soát trung tâm hoặc phối hợp xe pháo mã.',
+    href: '#/chess',
+    learnHref: '#/xiangqi',
   },
   {
-    id: 'xiangqi',
-    name: 'Cờ tướng',
-    hanTu: '象棋',
-    tagline: 'Cung tướng và sông giới',
-    description:
-      'Bàn 9×10 với cung tướng, sông và pháo. Luật đầy đủ: mã cản chân, tượng không qua sông, pháo cần ngòi, tướng không đối mặt.',
-    playHref: '#/xiangqi',
-    learnHref: '#/xiangqi/hoc',
-    board: '9×10',
-    pieces: '16 quân mỗi bên',
-    goal: 'Chiếu hết hoặc bắt tướng đối phương',
-    lessons: '5 bài tương tác',
-    accent: 'red',
-    icon: Flag,
-    thumb: 'xiangqi',
-  },
-  {
-    id: 'shogi',
-    name: 'Shogi',
-    hanTu: '将棋',
-    tagline: 'Quân bị bắt đổi phe',
-    description:
-      'Cờ Nhật 9×9 với phong cấp và thả quân. Quân bị bắt trở thành quân trong tay bạn — ván cờ có thể đổi chiều bất cứ lúc nào.',
-    playHref: '#/shogi',
-    learnHref: '#/shogi/hoc',
-    board: '9×9',
-    pieces: '20 quân mỗi bên + quân trong tay',
-    goal: 'Chiếu hết vua đối phương',
-    lessons: '5 bài tương tác',
-    accent: 'indigo',
-    icon: Crown,
-    thumb: 'shogi',
-  },
-]
-
-function Thumb({ kind }: { kind: GameCard['thumb'] }) {
-  if (kind === 'go') {
-    return (
-      <svg viewBox="0 0 120 120" className="game-thumb-svg" aria-hidden="true">
-        <rect width="120" height="120" rx="18" fill="#d9a868" />
-        <g stroke="#5a4128" strokeOpacity=".45" strokeWidth="1.2">
-          {[20, 40, 60, 80, 100].map((v) => (
-            <g key={v}>
-              <path d={`M${v} 12V108`} />
-              <path d={`M12 ${v}H108`} />
-            </g>
-          ))}
-        </g>
-        <circle cx="51" cy="49" r="14" fill="#080808" />
-        <circle cx="46" cy="44" r="4" fill="#fff" fillOpacity=".18" />
-        <circle cx="71" cy="71" r="13" fill="#faf5e9" stroke="#b7a98f" />
-      </svg>
-    )
-  }
-  if (kind === 'caro') {
-    return (
-      <svg viewBox="0 0 120 120" className="game-thumb-svg" aria-hidden="true">
-        <rect width="120" height="120" rx="18" fill="#f0e4cd" />
-        <g stroke="#c9b18d" strokeWidth="1">
-          {[15, 30, 45, 60, 75, 90, 105].map((v) => (
-            <g key={v}>
-              <path d={`M${v} 8V112`} />
-              <path d={`M8 ${v}H112`} />
-            </g>
-          ))}
-        </g>
-        {[
-          [30, 45],
-          [45, 45],
-          [60, 45],
-          [75, 45],
-        ].map(([x, y]) => (
-          <circle key={`b${x}`} cx={x} cy={y} r="7" fill="#111" />
-        ))}
-        {[
-          [45, 60],
-          [60, 60],
-          [75, 60],
-        ].map(([x, y]) => (
-          <circle
-            key={`w${x}`}
-            cx={x}
-            cy={y}
-            r="7"
-            fill="#fffdf8"
-            stroke="#a9977c"
-          />
-        ))}
-        <circle cx="90" cy="60" r="7" fill="#111" />
-        <rect
-          x="72"
-          y="42"
-          width="6"
-          height="6"
-          rx="1"
-          fill="none"
-          stroke="#c2410c"
-          strokeWidth="2"
-        />
-      </svg>
-    )
-  }
-  if (kind === 'chess') {
-    return (
-      <svg viewBox="0 0 120 120" className="game-thumb-svg" aria-hidden="true">
-        <rect width="120" height="120" rx="18" fill="#f0d9b5" />
-        {Array.from({ length: 16 }, (_, i) => {
-          const x = (i % 4) * 30
-          const y = Math.floor(i / 4) * 30
-          return (
-            <rect
-              key={i}
-              x={x}
-              y={y}
-              width="30"
-              height="30"
-              fill={(i + Math.floor(i / 4)) % 2 === 0 ? '#f0d9b5' : '#b58863'}
-            />
-          )
-        })}
-        <text
-          x="60"
-          y="86"
-          textAnchor="middle"
-          fontSize="62"
-          fill="#141414"
-          fontFamily="serif"
-        >
-          ♞
-        </text>
-        <text
-          x="88"
-          y="112"
-          textAnchor="middle"
-          fontSize="30"
-          fill="#faf6ec"
-          stroke="#7a6852"
-          strokeWidth=".6"
-          fontFamily="serif"
-        >
-          ♔
-        </text>
-      </svg>
-    )
-  }
-  if (kind === 'xiangqi') {
-    return (
-      <svg viewBox="0 0 120 120" className="game-thumb-svg" aria-hidden="true">
-        <rect width="120" height="120" rx="18" fill="#e8c48f" />
-        <g stroke="#6b4a2a" strokeOpacity=".55" strokeWidth="1.2">
-          {[20, 40, 60, 80, 100].map((v) => (
-            <g key={v}>
-              <path d={`M${v} 14V106`} />
-              <path d={`M14 ${v}H106`} />
-            </g>
-          ))}
-          <path d="M40 20l40 40M80 20L40 60M40 60l40 40M80 60L40 100" />
-        </g>
-        <circle cx="40" cy="40" r="15" fill="#f7e7c8" stroke="#9c2b1b" strokeWidth="2" />
-        <text
-          x="40"
-          y="47"
-          textAnchor="middle"
-          fontSize="18"
-          fill="#9c2b1b"
-          fontFamily="serif"
-          fontWeight="700"
-        >
-          帥
-        </text>
-        <circle cx="80" cy="80" r="15" fill="#f7e7c8" stroke="#1f2937" strokeWidth="2" />
-        <text
-          x="80"
-          y="87"
-          textAnchor="middle"
-          fontSize="18"
-          fill="#1f2937"
-          fontFamily="serif"
-          fontWeight="700"
-        >
-          將
-        </text>
-      </svg>
-    )
-  }
-  return (
-    <svg viewBox="0 0 120 120" className="game-thumb-svg" aria-hidden="true">
-      <rect width="120" height="120" rx="18" fill="#e9d3a8" />
-      <g stroke="#b08a53" strokeWidth="1">
-        {[15, 30, 45, 60, 75, 90, 105].map((v) => (
-          <g key={v}>
-            <path d={`M${v} 8V112`} />
-            <path d={`M8 ${v}H112`} />
-          </g>
-        ))}
-      </g>
-      <path d="M28 24h34l6 8-6 24H28l-6-24z" fill="#c99551" stroke="#7a5426" />
-      <text
-        x="45"
-        y="43"
-        textAnchor="middle"
-        fontSize="20"
-        fill="#2b1c0c"
-        fontFamily="serif"
-        fontWeight="700"
-      >
-        王
-      </text>
-      <path d="M62 64h34l6 8-6 24H62l-6-24z" fill="#b47a35" stroke="#6b4720" transform="rotate(180 79 80)" />
-      <text
-        x="79"
-        y="83"
-        textAnchor="middle"
-        fontSize="20"
-        fill="#fdf4e3"
-        fontFamily="serif"
-        fontWeight="700"
-      >
-        玉
-      </text>
-    </svg>
-  )
-}
-
-const COMPARISON = [
-  {
-    name: 'Cờ vây',
-    board: '9×9 / 13×13 / 19×19',
-    start: 'Bàn trống',
-    first: 'Đen',
-    goal: 'Nhiều lãnh thổ hơn',
-    special: 'Khí, ko, đếm điểm',
-  },
-  {
-    name: 'Caro',
-    board: '15×15',
-    start: 'Bàn trống',
-    first: 'Đen',
-    goal: 'Nối 5 quân',
-    special: 'Chặn 3, chặn 4, đòn đôi',
-  },
-  {
-    name: 'Cờ vua',
-    board: '8×8',
-    start: 'Thế cờ chuẩn',
-    first: 'Trắng',
-    goal: 'Chiếu hết',
-    special: 'Nhập thành, phong cấp, en passant',
-  },
-  {
-    name: 'Cờ tướng',
-    board: '9×10',
-    start: 'Thế cờ chuẩn',
-    first: 'Đỏ',
-    goal: 'Chiếu hết tướng',
-    special: 'Cung tướng, sông, pháo cần ngòi',
-  },
-  {
-    name: 'Shogi',
-    board: '9×9',
-    start: 'Thế cờ chuẩn',
-    first: 'Sente (dưới)',
-    goal: 'Chiếu hết vua',
-    special: 'Phong cấp, thả quân, quân đổi phe',
+    situation: 'Muốn chiều sâu chiến lược dài hơi',
+    pick: 'Cờ vây · Shogi',
+    reason:
+      'Cờ vây cân đo lãnh thổ toàn bàn; Shogi cho phép thả lại quân đã bắt.',
+    href: '#/choi',
+    learnHref: '#/shogi',
   },
 ]
 
 export function Games() {
+  const [filter, setFilter] = useState<CategoryFilter>('all')
+  const all = useAllProgress()
+
+  const visibleGames =
+    filter === 'all'
+      ? GAME_CATALOG
+      : GAME_CATALOG.filter((game) => game.category === filter)
+
   return (
     <div className="games-page">
       <section className="games-hero">
         <div className="container games-hero-grid">
           <div>
-            <span className="eyebrow">Kỳ Đạo · Bộ sưu tập</span>
+            <span className="eyebrow">Thư viện Kỳ Đạo</span>
             <h1>
-              Năm bàn cờ.
-              <br />
-              <em>Một con đường.</em>
+              Chọn bàn cờ hợp nhịp của bạn.
             </h1>
             <p className="hero-lead">
-              Mỗi bàn cờ dạy một cách nghĩ khác nhau. Chọn một bàn để chơi với
-              máy, học luật bằng thế cờ tương tác, hoặc rủ bạn qua phòng online
-              bằng mã phòng.
+              So sánh kích thước, luật thắng và nét riêng của cả năm bộ môn.
+              Mỗi bàn cờ đều có sẵn chế độ đấu AI ba mức độ, bài học tương tác
+              và phòng chơi online bằng mã phòng.
             </p>
             <div className="hero-actions">
               <button
@@ -377,9 +77,13 @@ export function Games() {
                 }
               >
                 <GameController size={19} aria-hidden="true" />
-                Chọn bàn cờ
+                Xem năm bàn cờ
               </button>
-              <a className="btn btn-secondary btn-lg" href="#/online">
+              <a className="btn btn-secondary btn-lg" href="#/hoc">
+                <Books size={19} aria-hidden="true" />
+                Học viện Kỳ Đạo
+              </a>
+              <a className="btn btn-ghost btn-lg" href="#/online">
                 <UsersThree size={19} aria-hidden="true" />
                 Chơi online
               </a>
@@ -391,7 +95,7 @@ export function Games() {
               </li>
               <li>
                 <Books size={16} weight="fill" aria-hidden="true" />
-                28 bài học tương tác
+                {all.total} bài học tương tác
               </li>
               <li>
                 <Sparkle size={16} weight="fill" aria-hidden="true" />
@@ -401,10 +105,10 @@ export function Games() {
           </div>
           <div className="games-hero-art" aria-hidden="true">
             <div className="games-hero-orbit games-hero-orbit-1">
-              <span>五</span>
+              <span>圍</span>
             </div>
             <div className="games-hero-orbit games-hero-orbit-2">
-              <span>棋</span>
+              <span>象</span>
             </div>
             <div className="games-hero-seal">
               <span className="games-hero-seal-top">KỲ</span>
@@ -427,17 +131,57 @@ export function Games() {
             <h2 id="collection-title">Mỗi ván cờ là một bài học.</h2>
             <p>
               Tất cả đều miễn phí, chơi được trên điện thoại và máy tính. Tiến
-              độ học được lưu ngay trên trình duyệt của bạn.
+              độ học của từng bộ môn được lưu ngay trên trình duyệt của bạn.
             </p>
           </div>
 
-          <div className="game-grid">
-            {GAMES.map((game) => {
+          <div
+            className="games-filter"
+            role="tablist"
+            aria-label="Lọc theo nhóm trò chơi"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={filter === 'all'}
+              className={`path-tab ${filter === 'all' ? 'is-active' : ''}`}
+              onClick={() => setFilter('all')}
+            >
+              Tất cả ({GAME_CATALOG.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={filter === 'territory'}
+              className={`path-tab ${filter === 'territory' ? 'is-active' : ''}`}
+              onClick={() => setFilter('territory')}
+            >
+              Đặt quân &amp; Lãnh thổ (2)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={filter === 'checkmate'}
+              className={`path-tab ${filter === 'checkmate' ? 'is-active' : ''}`}
+              onClick={() => setFilter('checkmate')}
+            >
+              Chiếu hết &amp; Trận địa (3)
+            </button>
+          </div>
+
+          <div
+            className={`game-grid ${filter !== 'all' ? 'is-filtered' : ''}`}
+          >
+            {visibleGames.map((game) => {
               const Icon = game.icon
+              const stat = all.byGame[game.id]
               return (
-                <article className={`game-card is-${game.accent}`} key={game.id}>
+                <article
+                  className={`game-card is-${game.accent}`}
+                  key={game.id}
+                >
                   <div className="game-card-visual">
-                    <Thumb kind={game.thumb} />
+                    <GameThumb kind={game.id} />
                     <span className="game-card-han">{game.hanTu}</span>
                   </div>
                   <div className="game-card-body">
@@ -462,17 +206,35 @@ export function Games() {
                       </div>
                       <div>
                         <dt>Bài học</dt>
-                        <dd>{game.lessons}</dd>
+                        <dd>
+                          {stat.completed}/{stat.total} bài
+                        </dd>
                       </div>
                     </dl>
                     <div className="game-card-actions">
-                      <a className="btn btn-primary btn-sm" href={game.playHref}>
+                      <a
+                        className="btn btn-primary btn-sm"
+                        href={game.playHref}
+                      >
                         Chơi ngay
-                        <ArrowRight size={15} weight="bold" aria-hidden="true" />
+                        <ArrowRight
+                          size={15}
+                          weight="bold"
+                          aria-hidden="true"
+                        />
                       </a>
-                      <a className="btn btn-ghost btn-sm" href={game.learnHref}>
+                      <a
+                        className="btn btn-secondary btn-sm"
+                        href={game.learnHref}
+                      >
                         <Books size={16} aria-hidden="true" />
                         Học luật
+                      </a>
+                      <a
+                        className="btn btn-ghost btn-sm"
+                        href={game.onlineHref}
+                      >
+                        Online
                       </a>
                     </div>
                   </div>
@@ -502,9 +264,13 @@ export function Games() {
                 </tr>
               </thead>
               <tbody>
-                {COMPARISON.map((row) => (
-                  <tr key={row.name}>
-                    <th scope="row">{row.name}</th>
+                {GAME_CATALOG.map((row) => (
+                  <tr key={row.id}>
+                    <th scope="row">
+                      <a className="compare-game-link" href={row.playHref}>
+                        {row.name}
+                      </a>
+                    </th>
                     <td>{row.board}</td>
                     <td>{row.start}</td>
                     <td>{row.first}</td>
@@ -518,6 +284,33 @@ export function Games() {
         </div>
       </section>
 
+      <section className="section games-guide" aria-labelledby="guide-title">
+        <div className="container">
+          <div className="section-heading">
+            <span className="eyebrow">Gợi ý bắt đầu</span>
+            <h2 id="guide-title">Chưa biết chọn bàn nào?</h2>
+          </div>
+          <div className="games-guide-grid">
+            {STARTER_PICKS.map((item) => (
+              <article className="games-guide-card" key={item.pick}>
+                <span className="games-guide-badge">
+                  <Compass size={15} aria-hidden="true" />
+                  {item.situation}
+                </span>
+                <h3>{item.pick}</h3>
+                <p>{item.reason}</p>
+                <div className="games-guide-links">
+                  <a className="text-link" href={item.href}>
+                    Mở bàn cờ
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="section games-cta">
         <div className="container">
           <div className="cta-band">
@@ -525,8 +318,8 @@ export function Games() {
               <span className="eyebrow">Sẵn sàng?</span>
               <h2>Chọn một bàn cờ. Rồi để nước đầu tiên dẫn đường.</h2>
               <p>
-                Bạn có thể chơi ngay với máy, hoặc mở phòng online và gửi mã cho
-                bạn bè. Không cần tài khoản, không quảng cáo.
+                Bạn có thể chơi ngay với máy, vào học viện để nắm luật từng
+                bước, hoặc mở phòng online và gửi mã cho bạn bè.
               </p>
             </div>
             <div className="cta-actions">
@@ -542,9 +335,9 @@ export function Games() {
                 <GameController size={19} aria-hidden="true" />
                 Chọn bàn cờ
               </button>
-              <a className="btn btn-ghost" href="#/hoc/ban-co">
-                Học cờ vây
-                <ArrowRight size={16} aria-hidden="true" />
+              <a className="btn btn-ghost" href="#/hoc">
+                <Books size={17} aria-hidden="true" />
+                Học viện Kỳ Đạo
               </a>
               <a className="btn btn-ghost" href="#/online">
                 <UsersThree size={18} aria-hidden="true" />

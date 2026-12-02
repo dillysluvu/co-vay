@@ -11,6 +11,7 @@ import {
   WarningCircle,
 } from '@phosphor-icons/react'
 import { Board } from '../components/Board'
+import { GameTabs } from '../components/GameTabs'
 import {
   getLesson,
   lessons,
@@ -267,11 +268,22 @@ export function Learn({ lessonId }: LearnProps) {
   const percent = Math.round((count / total) * 100)
 
   return (
-    <div className="learn-page">
-      <div className="container learn-hero">
-        <div>
-          <span className="eyebrow">Học cờ vây</span>
-          <h1>Từ nước đầu tiên đến ván đấu đầu tiên.</h1>
+    <div className="game-page">
+      <GameTabs
+        active="hoc"
+        playHref="#/choi"
+        learnHref="#/hoc/ban-co"
+        learnLabel="Học luật cờ vây"
+      />
+      <div className="learn-page">
+        <div className="container learn-hero">
+          <div>
+            <a className="learn-back-link" href="#/hoc">
+              <ArrowLeft size={14} aria-hidden="true" />
+              Học viện Kỳ Đạo
+            </a>
+            <span className="eyebrow">Học cờ vây · 圍棋</span>
+            <h1>Từ nước đầu tiên đến ván đấu đầu tiên.</h1>
           <p className="learn-intro">
             Tám bài ngắn, mỗi bài là một thế cờ nhỏ để bạn tự tay thử. Không cần
             biết trước bất cứ điều gì — chỉ cần một chút tò mò.
@@ -515,6 +527,7 @@ export function Learn({ lessonId }: LearnProps) {
             </div>
           </footer>
         </article>
+      </div>
       </div>
     </div>
   )

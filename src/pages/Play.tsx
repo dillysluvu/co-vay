@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowCounterClockwise,
+  Books,
   CheckCircle,
   Flag,
   GameController,
@@ -16,6 +17,7 @@ import {
   X,
 } from '@phosphor-icons/react'
 import { Board } from '../components/Board'
+import { GameTabs } from '../components/GameTabs'
 import {
   AI_LEVELS,
   aiLevelDescription,
@@ -439,7 +441,7 @@ export function Play() {
     <div className="play-page">
       <div className="container play-hero">
         <div>
-          <span className="eyebrow">Bàn cờ</span>
+          <span className="eyebrow">Cờ vây · 9×9 · 13×13 · 19×19</span>
           <h1>Chơi cờ vây.</h1>
           <p>
             Một ván 9×9 chỉ mất vài phút. Chọn độ khó, đặt quân, và để bàn cờ
@@ -448,7 +450,12 @@ export function Play() {
         </div>
         <div className="play-hero-actions">
           <a className="btn btn-secondary" href="#/hoc/ban-co">
-            Ôn lại luật
+            <Books size={18} aria-hidden="true" />
+            Học luật
+          </a>
+          <a className="btn btn-ghost" href="#/online?game=go">
+            <UsersThree size={18} aria-hidden="true" />
+            Chơi online
           </a>
           <button type="button" className="btn btn-primary" onClick={openNewGame}>
             <GameController size={18} aria-hidden="true" />
@@ -456,6 +463,8 @@ export function Play() {
           </button>
         </div>
       </div>
+
+      <GameTabs active="choi" playHref="#/choi" learnHref="#/hoc/ban-co" />
 
       <div className="container play-layout">
         <section className="play-board-panel" aria-label="Bàn cờ ván đấu">

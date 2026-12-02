@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import {
   ArrowRight,
+  Books,
   Brain,
   CheckCircle,
   DeviceMobile,
@@ -8,27 +10,8 @@ import {
   Robot,
   UsersThree,
 } from '@phosphor-icons/react'
-import { Board } from '../components/Board'
-import { lessons } from '../lib/lessons'
-import { useProgress } from '../lib/progress'
-import {
-  BLACK,
-  WHITE,
-  createGame,
-  indexOf,
-  type SetupStone,
-} from '../lib/go'
-
-const heroSetup: SetupStone[] = [
-  { index: indexOf(9, 2, 2), color: BLACK },
-  { index: indexOf(9, 6, 6), color: WHITE },
-  { index: indexOf(9, 6, 2), color: BLACK },
-  { index: indexOf(9, 2, 6), color: WHITE },
-  { index: indexOf(9, 3, 3), color: BLACK },
-  { index: indexOf(9, 5, 5), color: WHITE },
-  { index: indexOf(9, 4, 4), color: BLACK },
-]
-const heroGame = createGame(9, { setup: heroSetup, toPlay: WHITE })
+import { GameThumb } from '../components/GameThumb'
+import { GAME_CATALOG, useAllProgress, type GameId } from '../lib/catalog'
 
 const features = [
   {
@@ -59,10 +42,15 @@ const benefits = [
   'Kiên nhẫn với những nước nhỏ nhưng có ý nghĩa.',
 ]
 
+type PathTab = 'all' | GameId
+
 export function Home() {
-  const { firstIncomplete, count, total, isComplete } = useProgress()
-  const progressPercent = Math.round((count / total) * 100)
-  const allComplete = count >= total
+  const [pathTab, setPathTab] = useState<PathTab>('all')
+  const all = useAllProgress()
+  const activeCourse =
+    pathTab === 'all'
+      ? null
+      : GAME_CATALOG.find((game) => game.id === pathTab) ?? GAME_CATALOG[0]
 
   return (
     <div className="home">
@@ -82,20 +70,32 @@ export function Home() {
             </p>
 
             <div className="hero-actions">
-              <a className="btn btn-primary btn-lg" href="#/tro-choi">
-                Khám phá năm bàn cờ
+              <button
+                type="button"
+                className="btn btn-primary btn-lg"
+                onClick={() =>
+                  document
+                    .getElementById('nam-ban-co')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+              >
+                Chọn bàn cờ
                 <ArrowRight size={18} weight="bold" aria-hidden="true" />
+              </button>
+              <a className="btn btn-secondary btn-lg" href="#/hoc">
+                <Books size={19} aria-hidden="true" />
+                Học viện Kỳ Đạo
               </a>
-              <a className="btn btn-secondary btn-lg" href="#/choi">
-                <GameController size={19} aria-hidden="true" />
-                Chơi cờ vây
+              <a className="btn btn-ghost btn-lg" href="#/online">
+                <UsersThree size={19} aria-hidden="true" />
+                Chơi online
               </a>
             </div>
 
             <ul className="hero-meta" aria-label="Điểm nổi bật">
               <li>
                 <CheckCircle size={16} weight="fill" aria-hidden="true" />
-                5 bộ môn · 28 bài học
+                {GAME_CATALOG.length} bộ môn · {all.total} bài học
               </li>
               <li>
                 <Robot size={16} weight="fill" aria-hidden="true" />
@@ -110,62 +110,367 @@ export function Home() {
             <div className="hero-progress">
               <div className="hero-progress-label">
                 <span>
-                  {count > 0
-                    ? `Bạn đã hoàn thành ${count}/${total} bài cờ vây`
-                    : 'Lộ trình cờ vây 8 bài, bắt đầu từ con số 0'}
+                  {all.completed > 0
+                    ? `Tiến độ Kỳ Đạo · ${all.completed}/${all.total} bài học`
+                    : `${all.total} bài học tương tác trên cả năm bàn cờ`}
                 </span>
-                <span>{progressPercent}%</span>
+                <span>{all.percent}%</span>
               </div>
               <div
                 className="progress"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-valuenow={progressPercent}
-                aria-label="Tiến độ học cờ vây"
+                aria-valuenow={all.percent}
+                aria-label="Tiến độ học trên cả năm bàn cờ"
               >
-                <span style={{ width: `${progressPercent}%` }} />
+                <span style={{ width: `${all.percent}%` }} />
               </div>
             </div>
           </div>
 
           <div className="hero-visual">
-            <div className="hero-board">
-              <Board
-                size={9}
-                board={heroGame.board}
-                toPlay={WHITE}
-                lastMove={indexOf(9, 4, 4)}
-                readOnly
-                ariaLabel="Sơ đồ khai cuộc cờ vây 9 nhân 9"
-              />
-              <span className="hero-chip hero-chip-top">9×9 · khai cuộc</span>
-              <span className="hero-chip hero-chip-bottom">
-                Góc trước, cạnh sau
-              </span>
-            </div>
-            <div className="hero-enso" aria-hidden="true">
-              <svg viewBox="0 0 200 200">
-                <path
-                  d="M100 20a80 80 0 1 1-57 23"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="9"
-                  strokeLinecap="round"
-                />
-              </svg>
+            <div className="kd-showcase" aria-label="Năm bàn cờ của Kỳ Đạo">
+              <div className="kd-showcase-head">
+                <span className="kd-showcase-seal">棋 · Ngũ Kỳ</span>
+                <span className="kd-showcase-note">Chọn nhanh bàn cờ</span>
+              </div>
+
+              <div className="kd-cabinet-list">
+                {GAME_CATALOG.map((game) => (
+                  <div
+                    key={game.id}
+                    className={`kd-cabinet-item is-${game.accent}`}
+                  >
+                    <GameThumb kind={game.id} className="kd-cabinet-thumb" />
+                    <div className="kd-cabinet-info">
+                      <div className="kd-cabinet-name">
+                        <strong>{game.name}</strong>
+                        <span aria-hidden="true">{game.hanTu}</span>
+                      </div>
+                      <p>
+                        {game.board} · {game.tagline}
+                      </p>
+                    </div>
+                    <div className="kd-cabinet-actions">
+                      <a className="btn btn-primary btn-sm" href={game.playHref}>
+                        Chơi
+                      </a>
+                      <a className="btn btn-ghost btn-sm" href={game.learnHref}>
+                        Học
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="section home-features" aria-labelledby="features-title">
+      <section
+        id="nam-ban-co"
+        className="section home-boards"
+        aria-labelledby="boards-title"
+      >
+        <div className="container">
+          <div className="home-section-head">
+            <div className="section-heading">
+              <span className="eyebrow">Năm bộ môn</span>
+              <h2 id="boards-title">Mỗi bàn cờ, một nhịp tư duy.</h2>
+              <p>
+                Từ lối vây đất bao quát của cờ vây, đường thẳng quyết đoán của
+                caro đến thế trận chiếu hết ở cờ vua, cờ tướng và shogi — chọn
+                bàn cờ hợp với nhịp nghĩ hôm nay.
+              </p>
+            </div>
+            <a className="text-link" href="#/tro-choi">
+              So sánh chi tiết năm bàn cờ
+              <ArrowRight size={15} aria-hidden="true" />
+            </a>
+          </div>
+
+          <div className="game-grid">
+            {GAME_CATALOG.map((game) => {
+              const Icon = game.icon
+              const stat = all.byGame[game.id]
+              return (
+                <article
+                  className={`game-card is-${game.accent}`}
+                  key={game.id}
+                >
+                  <div className="game-card-visual">
+                    <GameThumb kind={game.id} />
+                    <span className="game-card-han">{game.hanTu}</span>
+                  </div>
+                  <div className="game-card-body">
+                    <div className="game-card-title">
+                      <span className="game-card-icon">
+                        <Icon size={20} weight="duotone" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <h3>{game.name}</h3>
+                        <p>{game.tagline}</p>
+                      </div>
+                    </div>
+                    <p className="game-card-desc">{game.description}</p>
+                    <dl className="game-card-meta">
+                      <div>
+                        <dt>Bàn cờ</dt>
+                        <dd>{game.board}</dd>
+                      </div>
+                      <div>
+                        <dt>Mục tiêu</dt>
+                        <dd>{game.goal}</dd>
+                      </div>
+                      <div>
+                        <dt>Tiến độ</dt>
+                        <dd>
+                          {stat.completed}/{stat.total} bài
+                        </dd>
+                      </div>
+                    </dl>
+                    <div className="game-card-actions">
+                      <a
+                        className="btn btn-primary btn-sm"
+                        href={game.playHref}
+                      >
+                        Chơi ngay
+                        <ArrowRight
+                          size={15}
+                          weight="bold"
+                          aria-hidden="true"
+                        />
+                      </a>
+                      <a
+                        className="btn btn-secondary btn-sm"
+                        href={game.learnHref}
+                      >
+                        <Books size={16} aria-hidden="true" />
+                        Học luật
+                      </a>
+                      <a
+                        className="btn btn-ghost btn-sm"
+                        href={game.onlineHref}
+                      >
+                        Online
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section className="section home-path" aria-labelledby="path-title">
+        <div className="container">
+          <div className="path-header">
+            <div className="section-heading">
+              <span className="eyebrow">Học viện Kỳ Đạo</span>
+              <h2 id="path-title">Học luật bằng cách tự tay đặt quân.</h2>
+              <p>
+                {all.total} bài học tương tác cho cả năm bộ môn. Mỗi bài gồm
+                phần giải thích ngắn và một thế cờ để bạn thử ngay trên bàn.
+              </p>
+            </div>
+            <div className="path-progress" aria-label="Tiến độ học viện">
+              <span className="path-progress-count">
+                {all.completed}/{all.total}
+              </span>
+              <div
+                className="progress"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={all.percent}
+              >
+                <span style={{ width: `${all.percent}%` }} />
+              </div>
+              <a className="text-link" href="#/hoc">
+                Mở Học viện Kỳ Đạo
+                <ArrowRight size={15} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+
+          <div
+            className="path-tabs"
+            role="tablist"
+            aria-label="Chọn lộ trình học theo bộ môn"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={pathTab === 'all'}
+              className={`path-tab ${pathTab === 'all' ? 'is-active' : ''}`}
+              onClick={() => setPathTab('all')}
+            >
+              Tất cả · 5 lộ trình
+            </button>
+            {GAME_CATALOG.map((game) => {
+              const stat = all.byGame[game.id]
+              return (
+                <button
+                  key={game.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={pathTab === game.id}
+                  className={`path-tab ${pathTab === game.id ? 'is-active' : ''}`}
+                  onClick={() => setPathTab(game.id)}
+                >
+                  <span>{game.name}</span>
+                  <small>
+                    {stat.completed}/{stat.total}
+                  </small>
+                </button>
+              )
+            })}
+          </div>
+
+          {activeCourse === null ? (
+            <div className="course-summary-grid">
+              {GAME_CATALOG.map((game) => {
+                const stat = all.byGame[game.id]
+                const doneSet = new Set(stat.completedIds)
+                return (
+                  <article
+                    key={game.id}
+                    className={`course-summary-card is-${game.accent}`}
+                  >
+                    <div className="course-summary-top">
+                      <GameThumb
+                        kind={game.id}
+                        className="course-summary-thumb"
+                      />
+                      <div>
+                        <h3>
+                          {game.name} <span>{game.hanTu}</span>
+                        </h3>
+                        <p>{game.tagline}</p>
+                      </div>
+                    </div>
+
+                    <div className="course-summary-progress">
+                      <div>
+                        <span>Tiến độ</span>
+                        <strong>
+                          {stat.completed}/{stat.total} bài
+                        </strong>
+                      </div>
+                      <div
+                        className="progress"
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={stat.percent}
+                      >
+                        <span style={{ width: `${stat.percent}%` }} />
+                      </div>
+                    </div>
+
+                    <ul className="course-summary-list">
+                      {game.lessons.slice(0, 3).map((lesson) => {
+                        const done = doneSet.has(lesson.id)
+                        return (
+                          <li key={lesson.id}>
+                            <a href={lesson.href}>
+                              <span>
+                                {String(lesson.number).padStart(2, '0')}.{' '}
+                                {lesson.title}
+                              </span>
+                              {done ? (
+                                <CheckCircle
+                                  size={15}
+                                  weight="fill"
+                                  className="lesson-check"
+                                  aria-label="Đã hoàn thành"
+                                />
+                              ) : (
+                                <small>{lesson.duration}</small>
+                              )}
+                            </a>
+                          </li>
+                        )
+                      })}
+                    </ul>
+
+                    <div className="course-summary-actions">
+                      <a
+                        className="btn btn-primary btn-sm"
+                        href={stat.nextHref}
+                      >
+                        {stat.allDone
+                          ? 'Ôn lại'
+                          : stat.completed > 0
+                            ? 'Học tiếp'
+                            : 'Vào bài 1'}
+                        <ArrowRight size={14} aria-hidden="true" />
+                      </a>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => setPathTab(game.id)}
+                      >
+                        Xem {game.lessons.length} bài
+                      </button>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="lesson-grid">
+              {activeCourse.lessons.map((lesson) => {
+                const complete =
+                  all.byGame[activeCourse.id].completedIds.includes(lesson.id)
+                return (
+                  <a
+                    className={`lesson-card ${complete ? 'is-complete' : ''}`}
+                    href={lesson.href}
+                    key={lesson.id}
+                  >
+                    <div className="lesson-card-top">
+                      <span className="lesson-number">
+                        {String(lesson.number).padStart(2, '0')}
+                      </span>
+                      {complete ? (
+                        <span className="lesson-check" aria-label="Đã hoàn thành">
+                          <CheckCircle
+                            size={20}
+                            weight="fill"
+                            aria-hidden="true"
+                          />
+                        </span>
+                      ) : (
+                        <span className="lesson-duration">
+                          {lesson.duration}
+                        </span>
+                      )}
+                    </div>
+                    <h3>{lesson.title}</h3>
+                    <p>{lesson.summary}</p>
+                    <span className="lesson-card-cta">
+                      {complete ? 'Học lại' : 'Vào bài'}
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </span>
+                  </a>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section
+        className="section home-features"
+        aria-labelledby="features-title"
+      >
         <div className="container">
           <div className="section-heading">
             <span className="eyebrow">Vì sao là Kỳ Đạo?</span>
-            <h2 id="features-title">
-              Năm bàn cờ, năm cách rèn luyện.
-            </h2>
+            <h2 id="features-title">Năm bàn cờ, năm cách rèn luyện.</h2>
             <p>
               Cờ vây dạy cách chia lãnh thổ. Caro dạy nhìn đường dài. Cờ vua,
               cờ tướng và shogi dạy cách phối hợp quân. Cùng một tinh thần: đi
@@ -189,81 +494,6 @@ export function Home() {
                   <h3>{feature.title}</h3>
                   <p>{feature.text}</p>
                 </article>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className="section home-path" aria-labelledby="path-title">
-        <div className="container">
-          <div className="path-header">
-            <div className="section-heading">
-              <span className="eyebrow">Lộ trình cờ vây</span>
-              <h2 id="path-title">Từ nước đầu tiên đến ván đấu đầu tiên.</h2>
-              <p>
-                Tám bài cờ vây, mỗi bài có một thế cờ để bạn thử ngay. Hoàn
-                thành bài nào, tiến độ được lưu trên trình duyệt của bạn.
-              </p>
-              <p className="path-crosslinks">
-                Muốn đổi bàn? Học luật{' '}
-                <a href="#/caro/hoc">caro</a>, <a href="#/chess/hoc">cờ vua</a>
-                , <a href="#/xiangqi/hoc">cờ tướng</a> hoặc{' '}
-                <a href="#/shogi/hoc">shogi</a>.
-              </p>
-            </div>
-            <div className="path-progress" aria-label="Tiến độ lộ trình">
-              <span className="path-progress-count">
-                {count}/{total}
-              </span>
-              <div
-                className="progress"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={progressPercent}
-              >
-                <span style={{ width: `${progressPercent}%` }} />
-              </div>
-              <a className="text-link" href={`#/hoc/${firstIncomplete}`}>
-                {allComplete
-                  ? 'Xem lại từ bài 1'
-                  : count > 0
-                    ? 'Tiếp tục bài tiếp theo'
-                    : 'Bắt đầu bài 1'}
-                <ArrowRight size={15} aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-
-          <div className="lesson-grid">
-            {lessons.map((lesson) => {
-              const complete = isComplete(lesson.id)
-              return (
-                <a
-                  className={`lesson-card ${complete ? 'is-complete' : ''}`}
-                  href={`#/hoc/${lesson.id}`}
-                  key={lesson.id}
-                >
-                  <div className="lesson-card-top">
-                    <span className="lesson-number">
-                      {String(lesson.number).padStart(2, '0')}
-                    </span>
-                    {complete ? (
-                      <span className="lesson-check" aria-label="Đã hoàn thành">
-                        <CheckCircle size={20} weight="fill" aria-hidden="true" />
-                      </span>
-                    ) : (
-                      <span className="lesson-duration">{lesson.duration}</span>
-                    )}
-                  </div>
-                  <h3>{lesson.title}</h3>
-                  <p>{lesson.summary}</p>
-                  <span className="lesson-card-cta">
-                    {complete ? 'Học lại' : 'Vào bài'}
-                    <ArrowRight size={14} aria-hidden="true" />
-                  </span>
-                </a>
               )
             })}
           </div>
@@ -305,9 +535,9 @@ export function Home() {
                 </li>
               ))}
             </ul>
-            <a className="btn btn-secondary" href={`#/hoc/${firstIncomplete}`}>
+            <a className="btn btn-secondary" href="#/hoc">
               <Brain size={18} aria-hidden="true" />
-              Bắt đầu rèn luyện
+              Vào Học viện Kỳ Đạo
             </a>
           </div>
         </div>
@@ -329,9 +559,9 @@ export function Home() {
                 <GameController size={19} aria-hidden="true" />
                 Chọn bàn cờ
               </a>
-              <a className="btn btn-ghost" href="#/hoc/ban-co">
-                Học cờ vây
-                <ArrowRight size={16} aria-hidden="true" />
+              <a className="btn btn-ghost" href="#/hoc">
+                <Books size={17} aria-hidden="true" />
+                Học viện Kỳ Đạo
               </a>
               <a className="btn btn-ghost" href="#/online">
                 <UsersThree size={18} aria-hidden="true" />

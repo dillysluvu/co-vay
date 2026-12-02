@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { GameLessonLayout, type LessonFeedback } from './GameLessonLayout'
 import { ShogiBoard } from './ShogiBoard'
 import { SHOGI_LESSONS, type ShogiLesson } from '../lib/shogiLessons'
@@ -45,9 +45,13 @@ function setupPosition(lesson: ShogiLesson): ShogiPosition {
   }
 }
 
-export function ShogiLessons() {
+export function ShogiLessons({ lessonId }: { lessonId?: string }) {
   const { completed, complete } = useGameProgress('shogi')
-  const [activeId, setActiveId] = useState(SHOGI_LESSONS[0].id)
+  const [activeId, setActiveId] = useState(() =>
+    lessonId && SHOGI_LESSONS.some((item) => item.id === lessonId)
+      ? lessonId
+      : SHOGI_LESSONS[0].id,
+  )
   const lesson =
     SHOGI_LESSONS.find((item) => item.id === activeId) ?? SHOGI_LESSONS[0]
   const [position, setPosition] = useState<ShogiPosition>(() =>
@@ -76,6 +80,15 @@ export function ShogiLessons() {
     setActiveId(id)
     reset(next)
   }
+
+  useEffect(() => {
+    if (!lessonId) return
+    const next = SHOGI_LESSONS.find((item) => item.id === lessonId)
+    if (next && next.id !== activeId) {
+      setActiveId(next.id)
+      reset(next)
+    }
+  }, [lessonId])
 
   function succeed(message: string) {
     setSuccess(true)

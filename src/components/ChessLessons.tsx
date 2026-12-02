@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Chess, type Square } from 'chess.js'
 import { ChessBoard } from './ChessBoard'
 import { GameLessonLayout, type LessonFeedback } from './GameLessonLayout'
@@ -6,9 +6,13 @@ import { CHESS_LESSONS, type ChessLesson } from '../lib/chessLessons'
 import { useGameProgress } from '../lib/gameProgress'
 import { playInvalidSound, playStoneSound, playSuccessSound } from '../lib/sound'
 
-export function ChessLessons() {
+export function ChessLessons({ lessonId }: { lessonId?: string }) {
   const { completed, complete } = useGameProgress('chess')
-  const [activeId, setActiveId] = useState(CHESS_LESSONS[0].id)
+  const [activeId, setActiveId] = useState(() =>
+    lessonId && CHESS_LESSONS.some((item) => item.id === lessonId)
+      ? lessonId
+      : CHESS_LESSONS[0].id,
+  )
   const lesson =
     CHESS_LESSONS.find((item) => item.id === activeId) ?? CHESS_LESSONS[0]
   const [fen, setFen] = useState(lesson.fen)
@@ -33,6 +37,15 @@ export function ChessLessons() {
     setActiveId(id)
     reset(next)
   }
+
+  useEffect(() => {
+    if (!lessonId) return
+    const next = CHESS_LESSONS.find((item) => item.id === lessonId)
+    if (next && next.id !== activeId) {
+      setActiveId(next.id)
+      reset(next)
+    }
+  }, [lessonId])
 
   function handleMove(from: Square, to: Square) {
     if (success) return

@@ -97,7 +97,13 @@ function rebuildBoard(history: CaroMove[]): Board {
   return board
 }
 
-export function Caro({ tab = 'choi' }: { tab?: GameTab }) {
+export function Caro({
+  tab = 'choi',
+  lessonId,
+}: {
+  tab?: GameTab
+  lessonId?: string
+}) {
   if (tab === 'hoc') {
     return (
       <div className="game-page">
@@ -107,7 +113,7 @@ export function Caro({ tab = 'choi' }: { tab?: GameTab }) {
           learnHref="#/caro/hoc"
           learnLabel="Học luật caro"
         />
-        <CaroLessons />
+        <CaroLessons lessonId={lessonId} />
       </div>
     )
   }

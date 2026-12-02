@@ -72,6 +72,10 @@ export function GameLessonLayout({
     <div className="learn-page game-learn">
       <div className="container learn-hero">
         <div>
+          <a className="learn-back-link" href="#/hoc">
+            <ArrowLeft size={14} aria-hidden="true" />
+            Học viện Kỳ Đạo
+          </a>
           <span className="eyebrow">
             Học {gameName}
             {gameHanTu ? ` · ${gameHanTu}` : ''}

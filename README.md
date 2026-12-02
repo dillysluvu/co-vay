@@ -2,7 +2,7 @@
 
 Web học và chơi năm loại cờ bằng tiếng Việt: **cờ vây, caro, cờ vua, cờ tướng và shogi**. Mỗi bàn cờ có chế độ chơi với máy, hai người cùng thiết bị, bài học tương tác và giao diện riêng.
 
-**Demo:** https://keedao.vercel.app
+**Demo:** https://kydaoquan.vercel.app
 
 ## Tính năng
 
@@ -47,16 +47,16 @@ Mở `http://127.0.0.1:5173/`.
 ```bash
 npm run build    # kiểm tra TypeScript và build production vào dist/
 npm run preview  # xem bản build
-npm test         # chạy 43 bài kiểm thử
+npm test         # chạy 56 bài kiểm thử
 ```
 
 ## Cấu trúc
 
 ```text
 src/
-  components/     Header, Footer, LogoMark, các bàn cờ, bài học, bạn bè
-  pages/          Home, Games, Play, Learn, Online, BoardOnline, Caro, Chess, Xiangqi, Shogi
-  lib/            luật và AI từng game, bài học, router, tiến độ, âm thanh, online, bạn bè
+  components/     Header, Footer, LogoMark, GameThumb, các bàn cờ, bài học, bạn bè
+  pages/          Home, Games, LearnHub, Play, Learn, Online, BoardOnline, Caro, Chess, Xiangqi, Shogi
+  lib/            catalog, luật và AI từng game, bài học, router, tiến độ, âm thanh, online, bạn bè
   styles/         tokens, base, components, pages, games
 tests/            kiểm thử luật cờ và AI
 ```
