@@ -2,7 +2,7 @@
 
 Web học và chơi năm loại cờ bằng tiếng Việt: **cờ vây, caro, cờ vua, cờ tướng và shogi**. Mỗi bàn cờ có chế độ chơi với máy, hai người cùng thiết bị, bài học tương tác và giao diện riêng.
 
-**Demo:** https://co-vay-two.vercel.app
+**Demo:** https://keedao.vercel.app
 
 ## Tính năng
 
