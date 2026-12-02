@@ -26,13 +26,16 @@ import {
 } from '../lib/go'
 import {
   boardFromNet,
+  gameKindForCode,
+  makeRoomCode,
   normalizeRoomCode,
   onlineLink,
-  randomCode,
   resultLabel,
   scoreText,
 } from '../lib/online'
-import type { RoomState } from '../lib/online'
+import type { OnlineGameKind, RoomState } from '../lib/online'
+import { BOARD_GAME_INFO } from '../lib/onlineBoard'
+import { BoardOnline } from './BoardOnline'
 import { useOnlineRoom, type OnlineSignal } from '../hooks/useOnlineRoom'
 import { playCaptureSound, playInvalidSound, playStoneSound, playSuccessSound, setSoundEnabled } from '../lib/sound'
 import { readString, writeString } from '../lib/storage'
@@ -43,6 +46,46 @@ interface Toast {
   type: ToastType
 }
 
+function gameFromHash(): OnlineGameKind {
+  const match = window.location.hash.match(
+    /[?&]game=(go|caro|chess|xiangqi|shogi)/,
+  )
+  return (match?.[1] as OnlineGameKind | undefined) ?? 'go'
+}
+
+const ONLINE_GAME_OPTIONS: Array<{
+  kind: OnlineGameKind
+  label: string
+  board: string
+  side: string
+}> = [
+  { kind: 'go', label: 'Cờ vây', board: '9 · 13 · 19', side: 'Đen đi trước' },
+  {
+    kind: 'caro',
+    label: BOARD_GAME_INFO.caro.label,
+    board: BOARD_GAME_INFO.caro.board,
+    side: BOARD_GAME_INFO.caro.firstSide,
+  },
+  {
+    kind: 'chess',
+    label: BOARD_GAME_INFO.chess.label,
+    board: BOARD_GAME_INFO.chess.board,
+    side: BOARD_GAME_INFO.chess.firstSide,
+  },
+  {
+    kind: 'xiangqi',
+    label: BOARD_GAME_INFO.xiangqi.label,
+    board: BOARD_GAME_INFO.xiangqi.board,
+    side: BOARD_GAME_INFO.xiangqi.firstSide,
+  },
+  {
+    kind: 'shogi',
+    label: BOARD_GAME_INFO.shogi.label,
+    board: BOARD_GAME_INFO.shogi.board,
+    side: BOARD_GAME_INFO.shogi.firstSide,
+  },
+]
+
 export function Online() {
   const route = useRoute()
   const code = route.name === 'online' ? route.code ?? null : null
@@ -51,6 +94,7 @@ export function Online() {
   const [nameDraft, setNameDraft] = useState(() => readString('covy.online.name.v1', ''))
   const [codeDraft, setCodeDraft] = useState('')
   const [size, setSize] = useState<9 | 13 | 19>(9)
+  const [gameKind, setGameKind] = useState<OnlineGameKind>(gameFromHash)
   const [sound, setSound] = useState(() => readString('covy.sound.v1', 'true') === 'true')
   const [toast, setToast] = useState<Toast | null>(null)
   const [confirmResign, setConfirmResign] = useState(false)
@@ -65,14 +109,22 @@ export function Online() {
   }, [sound])
 
   const effectiveName = name.trim()
+  const routeKind: OnlineGameKind = code ? gameKindForCode(code) : 'go'
 
-  const roomApi = useOnlineRoom(code && effectiveName ? code : null, effectiveName)
+  const roomApi = useOnlineRoom(
+    routeKind === 'go' && code && effectiveName ? code : null,
+    effectiveName,
+  )
 
   useEffect(() => {
     if (!toast) return
     const timer = window.setTimeout(() => setToast(null), 3200)
     return () => window.clearTimeout(timer)
   }, [toast])
+
+  useEffect(() => {
+    if (!code) setGameKind(gameFromHash())
+  }, [code, route])
 
   useEffect(() => {
     if (!roomApi.signal) return
@@ -150,6 +202,10 @@ export function Online() {
     }
   }, [room?.game.phase])
 
+  if (code && routeKind !== 'go') {
+    return <BoardOnline code={code} />
+  }
+
   function showToast(message: string, type: ToastType = 'info') {
     setToast({ message, type })
   }
@@ -161,10 +217,12 @@ export function Online() {
       showToast('Nhập tên của bạn.', 'error')
       return
     }
-    const createdCode = `H${randomCode(6)}`
+    const createdCode = makeRoomCode(gameKind)
     writeString('covy.online.name.v1', trimmed)
     window.localStorage.setItem(`covy.online.host.${createdCode}`, Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2))
-    window.localStorage.setItem(`covy.online.createSize.${createdCode}`, String(size))
+    if (gameKind === 'go') {
+      window.localStorage.setItem(`covy.online.createSize.${createdCode}`, String(size))
+    }
     setName(trimmed)
     navigate(`#/online/${createdCode}`)
   }
@@ -277,19 +335,18 @@ export function Online() {
       <div className="play-page online-page">
         <div className="container play-hero online-hero">
           <div>
-            <span className="eyebrow">Chơi online · Cờ vây</span>
-            <h1>Mời bạn bè bằng một mã phòng.</h1>
+            <span className="eyebrow">Chơi online · Năm bàn cờ</span>
+            <h1>Năm bàn cờ, một mã phòng.</h1>
             <p>
-              Không cần tài khoản hay cài đặt. Tạo phòng cờ vây, gửi mã 6 ký tự,
-              rồi cùng chơi trên hai thiết bị khác nhau. Chủ phòng cầm Đen và đi
-              trước. Bốn bàn cờ còn lại đang chơi với máy hoặc hai người cùng
-              thiết bị.
+              Không cần tài khoản hay cài đặt. Chọn cờ vây, caro, cờ vua, cờ
+              tướng hoặc shogi, gửi mã phòng, rồi cùng chơi trên hai thiết bị
+              khác nhau. Chủ phòng cầm bên đi trước.
             </p>
           </div>
           <div className="play-hero-actions">
             <a className="btn btn-secondary" href="#/choi">
               <GameController size={18} aria-hidden="true" />
-              Chơi cờ vây với máy
+              Chơi với máy
             </a>
           </div>
         </div>
@@ -302,9 +359,38 @@ export function Online() {
               </span>
               <div>
                 <h2>Tạo phòng</h2>
-                <p>Bạn cầm Đen và đi trước.</p>
+                <p>
+                  Bạn cầm {gameKind === 'go'
+                    ? 'Đen'
+                    : BOARD_GAME_INFO[gameKind].hostSide}{' '}
+                  và đi trước.
+                </p>
               </div>
             </div>
+            <fieldset className="field">
+              <legend className="field-label">Chọn bàn cờ</legend>
+              <div className="online-game-grid">
+                {ONLINE_GAME_OPTIONS.map((option) => (
+                  <label
+                    key={option.kind}
+                    className={`online-game-option ${
+                      gameKind === option.kind ? 'is-selected' : ''
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="online-game"
+                      value={option.kind}
+                      checked={gameKind === option.kind}
+                      onChange={() => setGameKind(option.kind)}
+                    />
+                    <strong>{option.label}</strong>
+                    <small>{option.board}</small>
+                    <span>{option.side}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <label className="field">
               <span>Tên của bạn</span>
               <input
@@ -316,25 +402,33 @@ export function Online() {
                 maxLength={24}
               />
             </label>
-            <fieldset className="field">
-              <legend className="field-label">Kích thước bàn cờ</legend>
-              <div className="segmented">
-                {[9, 13, 19].map((value) => (
-                  <label key={value} className={size === value ? 'is-selected' : ''}>
-                    <input
-                      type="radio"
-                      name="online-size"
-                      value={value}
-                      checked={size === value}
-                      onChange={() => setSize(value as 9 | 13 | 19)}
-                    />
-                    <span>
-                      {value}×{value}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            {gameKind === 'go' ? (
+              <fieldset className="field">
+                <legend className="field-label">Kích thước bàn cờ</legend>
+                <div className="segmented">
+                  {[9, 13, 19].map((value) => (
+                    <label key={value} className={size === value ? 'is-selected' : ''}>
+                      <input
+                        type="radio"
+                        name="online-size"
+                        value={value}
+                        checked={size === value}
+                        onChange={() => setSize(value as 9 | 13 | 19)}
+                      />
+                      <span>
+                        {value}×{value}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ) : (
+              <p className="field-hint online-game-note">
+                Bàn {BOARD_GAME_INFO[gameKind].board} ·{' '}
+                {BOARD_GAME_INFO[gameKind].note}. Chủ phòng cầm{' '}
+                {BOARD_GAME_INFO[gameKind].hostSide}.
+              </p>
+            )}
             <button type="submit" className="btn btn-primary">
               <GameController size={18} aria-hidden="true" />
               Tạo phòng
@@ -379,16 +473,22 @@ export function Online() {
             <button type="submit" className="btn btn-primary">
               Vào phòng
             </button>
-            <p className="field-hint">Dán link mời vào ô mã phòng cũng được.</p>
+            <p className="field-hint">
+              Mã bắt đầu bằng H (cờ vây), C (caro), V (cờ vua), T (cờ tướng)
+              hoặc S (shogi). Dán link mời cũng được.
+            </p>
           </form>
 
           <aside className="card online-guide">
             <h2>Cách chơi online</h2>
             <ol>
-              <li>Tạo phòng và đặt kích thước bàn cờ.</li>
+              <li>Chọn một trong năm bàn cờ rồi tạo phòng.</li>
               <li>Gửi mã phòng hoặc link mời cho bạn.</li>
               <li>Chủ phòng bấm “Bắt đầu ván” khi khách đã vào.</li>
-              <li>Hai bên luân phiên đi. Khi cả hai bỏ lượt, cùng đếm điểm.</li>
+              <li>
+                Hai bên luân phiên đi. Cờ vây có thêm bước đếm điểm khi cả hai
+                bỏ lượt.
+              </li>
             </ol>
             <p className="online-privacy">
               Phòng dùng máy chủ công cộng miễn phí. Mã phòng là khóa truy cập —

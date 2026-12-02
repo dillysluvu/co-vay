@@ -78,7 +78,7 @@ export function Home() {
             <p className="hero-lead">
               Cờ vây, caro, cờ vua, cờ tướng và shogi — tất cả trong một nơi.
               Học luật bằng thế cờ tương tác, chơi với AI vừa sức, hoặc rủ bạn
-              qua phòng cờ vây. Không cần tài khoản, không quảng cáo.
+              qua phòng online bằng mã phòng. Không cần tài khoản, không quảng cáo.
             </p>
 
             <div className="hero-actions">

@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Chess, Color, PieceSymbol, Square } from 'chess.js'
-
-const SYMBOLS: Record<Color, Record<PieceSymbol, string>> = {
-  w: { p: '♙', n: '♘', b: '♗', r: '♖', q: '♕', k: '♔' },
-  b: { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' },
-}
+import { ChessPiece } from './ChessPiece'
 
 const PIECE_NAMES: Record<PieceSymbol, string> = {
   p: 'tốt',
@@ -155,12 +151,7 @@ export function ChessBoard({
                 }`}
               >
                 {piece && (
-                  <span
-                    className={`chess-piece is-${piece.color}`}
-                    aria-hidden="true"
-                  >
-                    {SYMBOLS[piece.color][piece.type]}
-                  </span>
+                  <ChessPiece type={piece.type} color={piece.color} />
                 )}
                 {isTarget && (
                   <span

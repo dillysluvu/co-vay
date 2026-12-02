@@ -207,7 +207,10 @@ export function XiangqiBoard({
                   className={`xq-disc is-${piece.color}`}
                   aria-hidden="true"
                 >
-                  {XQ_SYMBOLS[piece.color][piece.type]}
+                  <span className="xq-disc-rim" />
+                  <span className="xq-disc-char">
+                    {XQ_SYMBOLS[piece.color][piece.type]}
+                  </span>
                 </span>
               )}
               {isTarget && (

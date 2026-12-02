@@ -363,7 +363,7 @@ export function Games() {
             </h1>
             <p className="hero-lead">
               Mỗi bàn cờ dạy một cách nghĩ khác nhau. Chọn một bàn để chơi với
-              máy, học luật bằng thế cờ tương tác, hoặc rủ bạn qua phòng cờ vây
+              máy, học luật bằng thế cờ tương tác, hoặc rủ bạn qua phòng online
               bằng mã phòng.
             </p>
             <div className="hero-actions">
@@ -525,7 +525,7 @@ export function Games() {
               <span className="eyebrow">Sẵn sàng?</span>
               <h2>Chọn một bàn cờ. Rồi để nước đầu tiên dẫn đường.</h2>
               <p>
-                Bạn có thể chơi ngay với máy, hoặc mở phòng cờ vây và gửi mã cho
+                Bạn có thể chơi ngay với máy, hoặc mở phòng online và gửi mã cho
                 bạn bè. Không cần tài khoản, không quảng cáo.
               </p>
             </div>

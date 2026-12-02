@@ -17,6 +17,7 @@ import {
   X,
 } from '@phosphor-icons/react'
 import { ChessBoard } from '../components/ChessBoard'
+import { ChessPiece } from '../components/ChessPiece'
 import { ChessLessons } from '../components/ChessLessons'
 import { GameTabs } from '../components/GameTabs'
 import {
@@ -54,11 +55,6 @@ const DEFAULT_SETTINGS: ChessSettings = {
   opponent: 'ai',
   level: 'casual',
   playerColor: 'w',
-}
-
-const SYMBOLS: Record<Color, Record<PieceSymbol, string>> = {
-  w: { p: '♙', n: '♘', b: '♗', r: '♖', q: '♕', k: '♔' },
-  b: { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' },
 }
 
 const TIPS = [
@@ -367,6 +363,10 @@ function ChessPlay() {
             <Books size={18} aria-hidden="true" />
             Học luật
           </a>
+          <a className="btn btn-ghost" href="#/online?game=chess">
+            <UsersThree size={18} aria-hidden="true" />
+            Chơi online
+          </a>
           <button type="button" className="btn btn-primary" onClick={openNewGame}>
             <GameController size={18} aria-hidden="true" />
             Ván mới
@@ -441,7 +441,7 @@ function ChessPlay() {
                 <span className="chess-captured-pieces">
                   {captured.white.map((piece, index) => (
                     <span key={`${piece}${index}`} className="is-black">
-                      {SYMBOLS.b[piece]}
+                      <ChessPiece type={piece} color="b" />
                     </span>
                   ))}
                   {captured.white.length === 0 && '—'}
@@ -455,7 +455,7 @@ function ChessPlay() {
                 <span className="chess-captured-pieces">
                   {captured.black.map((piece, index) => (
                     <span key={`${piece}${index}`} className="is-white">
-                      {SYMBOLS.w[piece]}
+                      <ChessPiece type={piece} color="w" />
                     </span>
                   ))}
                   {captured.black.length === 0 && '—'}
@@ -805,7 +805,7 @@ function ChessPlay() {
                     onClick={() => choosePromotion(piece)}
                   >
                     <span className="promotion-symbol">
-                      {SYMBOLS[turn][piece]}
+                      <ChessPiece type={piece} color={turn} />
                     </span>
                     <span>
                       {piece === 'q' ? 'Hậu' : piece === 'r' ? 'Xe' : piece === 'b' ? 'Tượng' : 'Mã'}

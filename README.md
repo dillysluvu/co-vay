@@ -19,7 +19,7 @@ Web học và chơi năm loại cờ bằng tiếng Việt: **cờ vây, caro, c
 - **28 bài học tương tác**: 8 bài cờ vây + 5 bài cho mỗi bàn cờ còn lại. Mỗi bài có thế cờ nhỏ để tự tay đi và câu hỏi ôn tập.
 - **AI ba mức độ** cho cả năm game, từ nhập môn đến khó.
 - **Hai người cùng thiết bị** với bàn cờ luân phiên.
-- **Online cờ vây** qua mã phòng trên MQTT công cộng, không cần backend hay tài khoản.
+- **Online cả năm game** (cờ vây, caro, cờ vua, cờ tướng, shogi) qua mã phòng trên MQTT công cộng, không cần backend hay tài khoản.
 - **Bạn bè**: mã kết bạn lưu cục bộ, danh sách bạn bè và nút mời kèm mã phòng khi mở phòng online.
 - **Tiện ích**: giao diện sáng/tối, lưu tiến độ và cài đặt trong trình duyệt, âm thanh, điều khiển bàn cờ bằng bàn phím.
 - **Thiết kế responsive**: dùng tốt từ 320px đến màn hình lớn; tôn trọng `prefers-reduced-motion`.
@@ -55,7 +55,7 @@ npm test         # chạy 43 bài kiểm thử
 ```text
 src/
   components/     Header, Footer, LogoMark, các bàn cờ, bài học, bạn bè
-  pages/          Home, Games, Play, Learn, Online, Caro, Chess, Xiangqi, Shogi
+  pages/          Home, Games, Play, Learn, Online, BoardOnline, Caro, Chess, Xiangqi, Shogi
   lib/            luật và AI từng game, bài học, router, tiến độ, âm thanh, online, bạn bè
   styles/         tokens, base, components, pages, games
 tests/            kiểm thử luật cờ và AI
@@ -64,5 +64,5 @@ tests/            kiểm thử luật cờ và AI
 ## Ghi chú
 
 - Không có backend hay tài khoản. Tiến độ học, giao diện, cài đặt và danh sách bạn bè được lưu bằng `localStorage`.
-- Phòng online dùng máy chủ MQTT công cộng miễn phí; mã phòng là khóa truy cập. Hiện phòng online hỗ trợ cờ vây.
+- Phòng online dùng máy chủ MQTT công cộng miễn phí; mã phòng là khóa truy cập. Mã bắt đầu bằng H (cờ vây), C (caro), V (cờ vua), T (cờ tướng) hoặc S (shogi). Chủ phòng xác thực nước đi và phát lại trạng thái cho khách.
 - Toàn bộ nội dung và giao diện dùng tiếng Việt.

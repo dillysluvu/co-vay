@@ -426,7 +426,9 @@ function ShogiPlay() {
                 }}
               >
                 <span className="shogi-hand-symbol" aria-hidden="true">
-                  {SHOGI_SYMBOLS[type]}
+                  <span className="shogi-hand-face">
+                    {SHOGI_SYMBOLS[type]}
+                  </span>
                 </span>
                 <span className="shogi-hand-count">
                   {handCount(position, color, type)}
@@ -454,6 +456,10 @@ function ShogiPlay() {
           <a className="btn btn-secondary" href="#/shogi/hoc">
             <Books size={18} aria-hidden="true" />
             Học luật
+          </a>
+          <a className="btn btn-ghost" href="#/online?game=shogi">
+            <UsersThree size={18} aria-hidden="true" />
+            Chơi online
           </a>
           <button type="button" className="btn btn-primary" onClick={openNewGame}>
             <GameController size={18} aria-hidden="true" />

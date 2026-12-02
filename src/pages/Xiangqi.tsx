@@ -336,6 +336,10 @@ function XiangqiPlay() {
             <Books size={18} aria-hidden="true" />
             Học luật
           </a>
+          <a className="btn btn-ghost" href="#/online?game=xiangqi">
+            <UsersThree size={18} aria-hidden="true" />
+            Chơi online
+          </a>
           <button type="button" className="btn btn-primary" onClick={openNewGame}>
             <GameController size={18} aria-hidden="true" />
             Ván mới

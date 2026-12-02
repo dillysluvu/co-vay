@@ -1,4 +1,12 @@
 import { BLACK, WHITE, type Board, type GameState, type GameResult, type MoveRecord, type Phase, type Player, createGame, passTurn, playMove, pointLabel, resign, finishScoring, computeScore } from './go'
+import {
+  BOARD_GAME_PREFIX,
+  boardKindForCode,
+  createBoardSnapshot,
+  type BoardAction,
+  type BoardKind,
+  type BoardSnapshot,
+} from './onlineBoard'
 
 export const ONLINE_BROKER_HIVE = 'wss://broker.hivemq.com:8884/mqtt'
 export const ONLINE_BROKER_MOSQUITTO = 'wss://test.mosquitto.org:8081/mqtt'
@@ -95,6 +103,33 @@ export interface RoomEnvelope<T> {
   payload: T
 }
 
+export type OnlineGameKind = 'go' | BoardKind
+
+export interface BoardRoomState {
+  v: 1
+  kind: BoardKind
+  code: string
+  hostId: string
+  hostName: string
+  hostKeyHash: string
+  guestId: string | null
+  guestName: string | null
+  guestOnline: boolean
+  status: RoomStatus
+  state: BoardSnapshot
+  createdAt: number
+  updatedAt: number
+  seq: number
+}
+
+export interface BoardActionMessage {
+  type: 'board-action'
+  id: string
+  from: string
+  action: BoardAction
+  ts: number
+}
+
 export function hashKey(value: string): string {
   let hash = 0x811c9dc5
   for (let index = 0; index < value.length; index += 1) {
@@ -110,6 +145,15 @@ export function randomCode(length = 6): string {
     result += ROOM_CODE_ALPHABET[Math.floor(Math.random() * ROOM_CODE_ALPHABET.length)]
   }
   return result
+}
+
+export function makeRoomCode(kind: OnlineGameKind): string {
+  if (kind === 'go') return `H${randomCode()}`
+  return `${BOARD_GAME_PREFIX[kind]}${randomCode()}`
+}
+
+export function gameKindForCode(code: string): OnlineGameKind {
+  return boardKindForCode(code) ?? 'go'
 }
 
 export function brokerForCode(code: string): string {
@@ -131,7 +175,8 @@ export function normalizeRoomCode(input: string): string | null {
   const cleaned = raw.toUpperCase().replace(/[^A-Z0-9]/g, '')
   if (cleaned.length === 6) return `H${cleaned}`
   if (cleaned.length !== 7) return null
-  if (cleaned.charAt(0) !== 'H' && cleaned.charAt(0) !== 'M') return null
+  const prefix = cleaned.charAt(0)
+  if (!['H', 'M', 'C', 'V', 'T', 'S'].includes(prefix)) return null
   return cleaned
 }
 
@@ -206,6 +251,31 @@ export function createEmptyRoom(
     game: toNetGame(game),
     deadStones: [],
     moves: [],
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    seq: 1,
+  }
+}
+
+export function createBoardRoom(
+  code: string,
+  hostId: string,
+  hostName: string,
+  hostKeyHash: string,
+  kind: BoardKind,
+): BoardRoomState {
+  return {
+    v: 1,
+    kind,
+    code,
+    hostId,
+    hostName,
+    hostKeyHash,
+    guestId: null,
+    guestName: null,
+    guestOnline: false,
+    status: 'waiting',
+    state: createBoardSnapshot(kind),
     createdAt: Date.now(),
     updatedAt: Date.now(),
     seq: 1,

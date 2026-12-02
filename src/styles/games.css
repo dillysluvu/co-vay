@@ -769,22 +769,52 @@
 .chess-piece {
   position: relative;
   z-index: 1;
-  font-family: var(--font-serif);
-  font-size: clamp(1.6rem, 5vw, 3.15rem);
-  line-height: 1;
+  display: grid;
+  width: 86%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 2px 1.5px rgba(42, 28, 12, 0.32));
+  place-items: center;
+  pointer-events: none;
   user-select: none;
 }
 
+.chess-piece-svg {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+
+.chess-piece .cp-body {
+  fill: var(--cp-fill);
+  stroke: var(--cp-stroke);
+  stroke-linejoin: round;
+  stroke-width: 2.1;
+}
+
+.chess-piece .cp-detail {
+  fill: none;
+  stroke: var(--cp-line);
+  stroke-linecap: round;
+  stroke-width: 1.5;
+  opacity: 0.85;
+}
+
+.chess-piece .cp-eye {
+  fill: var(--cp-line);
+  stroke: none;
+}
+
 .chess-piece.is-w {
-  color: #fffdf7;
-  text-shadow:
-    0 0 1px #5b4224,
-    0 1px 2px rgba(0, 0, 0, 0.45);
+  --cp-fill: #fbf4e4;
+  --cp-stroke: #4b3720;
+  --cp-line: #8d7048;
 }
 
 .chess-piece.is-b {
-  color: #1c1917;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.2);
+  --cp-fill: #2c2722;
+  --cp-stroke: #0b0907;
+  --cp-line: #8b8073;
 }
 
 .chess-target {
@@ -850,19 +880,12 @@
   align-items: center;
   gap: 1px;
   color: var(--text-secondary);
-  font-family: var(--font-serif);
-  font-size: 1.15rem;
   line-height: 1;
 }
 
-.chess-captured-pieces .is-black {
-  color: #111;
-  text-shadow: 0 0 1px rgba(255, 255, 255, 0.35);
-}
-
-.chess-captured-pieces .is-white {
-  color: #f8f5ed;
-  text-shadow: 0 0 1px rgba(0, 0, 0, 0.6);
+.chess-captured-pieces .chess-piece {
+  width: 23px;
+  filter: none;
 }
 
 .chess-material {
@@ -987,31 +1010,69 @@
 }
 
 .xq-disc {
+  position: relative;
   display: grid;
-  width: 92%;
+  width: 94%;
   aspect-ratio: 1;
-  border: 2px solid;
+  border: 1px solid rgba(91, 58, 20, 0.58);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 28%, #fdf4e1, #efd9b2 68%, #ddc294);
+  background:
+    radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.72), transparent 38%),
+    repeating-linear-gradient(
+      104deg,
+      rgba(120, 80, 30, 0.05) 0 1px,
+      transparent 1px 5px
+    ),
+    radial-gradient(circle at 50% 42%, #fbf1d9, #e8cfa3 68%, #c9a66e);
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    0 2px 3px rgba(45, 28, 10, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 3px rgba(105, 70, 28, 0.2);
   font-family: var(--font-serif);
-  font-size: clamp(0.75rem, 2.6vw, 1.45rem);
   font-weight: 700;
   line-height: 1;
   place-items: center;
   user-select: none;
 }
 
+.xq-disc.is-b {
+  background:
+    radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.62), transparent 38%),
+    repeating-linear-gradient(
+      104deg,
+      rgba(72, 48, 20, 0.06) 0 1px,
+      transparent 1px 5px
+    ),
+    radial-gradient(circle at 50% 42%, #f3e7cc, #dcc094 68%, #bb955d);
+}
+
+.xq-disc-rim {
+  position: absolute;
+  inset: 8%;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+    0 0 0 1px rgba(255, 255, 255, 0.18);
+  opacity: 0.58;
+}
+
+.xq-disc-char {
+  position: relative;
+  z-index: 1;
+  font-size: clamp(0.78rem, 2.7vw, 1.55rem);
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.55),
+    0 -1px 0 rgba(70, 40, 12, 0.28);
+  transform: translateY(-1%);
+}
+
 .xq-disc.is-r {
-  border-color: #9c2b1b;
-  color: #9c2b1b;
+  color: #9e2a1c;
 }
 
 .xq-disc.is-b {
-  border-color: #24303f;
-  color: #24303f;
+  color: #1f2b39;
 }
 
 .xq-cell.is-selected .xq-disc {
@@ -1190,24 +1251,46 @@
 }
 
 .shogi-piece {
+  position: relative;
   display: grid;
-  width: 84%;
-  height: 88%;
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.35), transparent 55%),
-    linear-gradient(150deg, #f4dfb6, #e2bf85);
+  width: 88%;
+  height: 92%;
+  background: linear-gradient(155deg, #c59a5f, #9c6f38 55%, #7f5526);
   clip-path: polygon(50% 0%, 100% 17%, 93% 100%, 7% 100%, 0% 17%);
-  color: #23160a;
-  filter: drop-shadow(0 1px 1px rgba(60, 38, 12, 0.45));
-  font-family: var(--font-serif);
-  font-size: clamp(0.72rem, 2.5vw, 1.38rem);
-  font-weight: 700;
-  line-height: 1;
+  filter: drop-shadow(0 2px 1.5px rgba(60, 38, 12, 0.4));
   place-items: center;
   user-select: none;
 }
 
-.shogi-piece.is-promoted {
+.shogi-piece-face {
+  display: grid;
+  width: calc(100% - 3px);
+  height: calc(100% - 3px);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.55), transparent 48%),
+    repeating-linear-gradient(
+      92deg,
+      rgba(120, 80, 30, 0.05) 0 1px,
+      transparent 1px 5px
+    ),
+    linear-gradient(150deg, #f9e8c4, #e5c08a 68%, #d4a96b);
+  clip-path: polygon(50% 0%, 100% 17%, 93% 100%, 7% 100%, 0% 17%);
+  place-items: center;
+}
+
+.shogi-piece-char {
+  color: #23160a;
+  font-family: var(--font-serif);
+  font-size: clamp(0.72rem, 2.5vw, 1.38rem);
+  font-weight: 700;
+  line-height: 1;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.45),
+    0 -1px 0 rgba(70, 40, 12, 0.22);
+  transform: translateY(2%);
+}
+
+.shogi-piece.is-promoted .shogi-piece-char {
   color: #a3221a;
 }
 
@@ -1334,28 +1417,27 @@
 .shogi-hand-button {
   position: relative;
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 46px;
   padding: 0;
-  border: 1px solid rgba(74, 52, 32, 0.35);
-  border-radius: 5px;
-  background: linear-gradient(150deg, #f4dfb6, #e2bf85);
+  border: 0;
+  background: transparent;
   color: #23160a;
   cursor: pointer;
   place-items: center;
   transition:
     transform var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
+    filter var(--duration-fast) var(--ease-out);
 }
 
 .shogi-hand-button:hover:not(:disabled) {
+  filter: brightness(1.06);
   transform: translateY(-2px);
 }
 
 .shogi-hand-button.is-active {
-  box-shadow:
-    0 0 0 2px var(--accent-strong),
-    0 4px 10px rgba(0, 0, 0, 0.24);
+  filter: drop-shadow(0 0 2px var(--accent-strong))
+    drop-shadow(0 4px 8px rgba(0, 0, 0, 0.24));
 }
 
 .shogi-hand-button:disabled {
@@ -1364,10 +1446,31 @@
 }
 
 .shogi-hand-symbol {
+  display: grid;
+  width: 40px;
+  height: 44px;
+  background: linear-gradient(155deg, #c59a5f, #9c6f38 55%, #7f5526);
+  clip-path: polygon(50% 0%, 100% 17%, 93% 100%, 7% 100%, 0% 17%);
+  filter: drop-shadow(0 1px 1px rgba(60, 38, 12, 0.35));
+  place-items: center;
+}
+
+.shogi-hand-face {
+  display: grid;
+  width: calc(100% - 3px);
+  height: calc(100% - 3px);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.5), transparent 48%),
+    linear-gradient(150deg, #f9e8c4, #e5c08a 68%, #d4a96b);
+  clip-path: polygon(50% 0%, 100% 17%, 93% 100%, 7% 100%, 0% 17%);
   font-family: var(--font-serif);
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   font-weight: 700;
   line-height: 1;
+  place-items: center;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.45),
+    0 -1px 0 rgba(70, 40, 12, 0.2);
 }
 
 .shogi-hand-count {
@@ -1437,8 +1540,14 @@
   inset: 0;
   z-index: 90;
   display: grid;
+  width: auto;
+  max-width: none;
+  max-height: none;
   padding: 20px;
+  border: 0;
+  border-radius: 0;
   background: var(--scrim);
+  box-shadow: none;
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
   place-items: center;
@@ -1493,13 +1602,12 @@
   width: 50px;
   height: 50px;
   border-radius: 8px;
-  background: linear-gradient(150deg, #f4dfb6, #e2bf85);
-  color: #23160a;
-  font-family: var(--font-serif);
-  font-size: 1.9rem;
-  font-weight: 700;
-  line-height: 1;
   place-items: center;
+}
+
+.promotion-symbol .chess-piece {
+  width: 46px;
+  filter: none;
 }
 
 /* ---------- Bài học: câu hỏi và bàn cờ ---------- */

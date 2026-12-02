@@ -180,7 +180,11 @@ export function ShogiBoard({
                   } ${rotated ? 'is-rotated' : ''}`}
                   aria-hidden="true"
                 >
-                  {pieceSymbol(piece)}
+                  <span className="shogi-piece-face">
+                    <span className="shogi-piece-char">
+                      {pieceSymbol(piece)}
+                    </span>
+                  </span>
                 </span>
               )}
               {showFile && (
