@@ -13,12 +13,14 @@ interface HeaderProps {
 
 export function Header({ route, theme, onToggleTheme }: HeaderProps) {
   const [gamesOpen, setGamesOpen] = useState(false)
+  const [learnOpen, setLearnOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
 
   useEffect(() => {
     setGamesOpen(false)
+    setLearnOpen(false)
     setMobileOpen(false)
-  }, [route.name])
+  }, [route])
 
   const learnActive =
     route.name === 'learn-hub' ||
@@ -60,7 +62,10 @@ export function Header({ route, theme, onToggleTheme }: HeaderProps) {
 
           <div
             className="nav-dropdown"
-            onMouseEnter={() => setGamesOpen(true)}
+            onMouseEnter={() => {
+              setGamesOpen(true)
+              setLearnOpen(false)
+            }}
             onMouseLeave={() => setGamesOpen(false)}
           >
             <button
@@ -70,7 +75,10 @@ export function Header({ route, theme, onToggleTheme }: HeaderProps) {
               }`}
               aria-expanded={gamesOpen}
               aria-haspopup="true"
-              onClick={() => setGamesOpen((value) => !value)}
+              onClick={() => {
+                setGamesOpen((value) => !value)
+                setLearnOpen(false)
+              }}
             >
               Trò chơi
               <CaretDown size={13} weight="bold" aria-hidden="true" />
@@ -101,13 +109,55 @@ export function Header({ route, theme, onToggleTheme }: HeaderProps) {
             )}
           </div>
 
-          <a
-            className={`nav-link ${learnActive ? 'is-current' : ''}`}
-            href="#/hoc"
-            aria-current={route.name === 'learn-hub' ? 'page' : undefined}
+          <div
+            className="nav-dropdown"
+            onMouseEnter={() => {
+              setLearnOpen(true)
+              setGamesOpen(false)
+            }}
+            onMouseLeave={() => setLearnOpen(false)}
           >
-            Học
-          </a>
+            <button
+              type="button"
+              className={`nav-link nav-dropdown-trigger ${
+                learnActive ? 'is-current' : ''
+              }`}
+              aria-expanded={learnOpen}
+              aria-haspopup="true"
+              onClick={() => {
+                setLearnOpen((value) => !value)
+                setGamesOpen(false)
+              }}
+            >
+              Học
+              <CaretDown size={13} weight="bold" aria-hidden="true" />
+            </button>
+            {learnOpen && (
+              <div className="nav-menu" role="menu" aria-label="Học các bộ môn">
+                {GAME_CATALOG.map((game) => (
+                  <a
+                    key={game.id}
+                    href={game.learnHref}
+                    role="menuitem"
+                    className="nav-menu-link"
+                    onClick={() => setLearnOpen(false)}
+                  >
+                    <span>{game.name}</span>
+                    <small>{game.lessons.length} bài</small>
+                  </a>
+                ))}
+                <a
+                  href="#/hoc"
+                  role="menuitem"
+                  className="nav-menu-all"
+                  onClick={() => setLearnOpen(false)}
+                >
+                  Học viện Kỳ Đạo · 28 bài
+                </a>
+              </div>
+            )}
+          </div>
+
           <a
             className="nav-link"
             href="#/online"
@@ -184,11 +234,25 @@ export function Header({ route, theme, onToggleTheme }: HeaderProps) {
           >
             So sánh năm bàn cờ
           </a>
-          <span className="mobile-nav-label">Khám phá</span>
-          <a href="#/hoc" onClick={() => setMobileOpen(false)}>
-            <span>Học viện Kỳ Đạo</span>
-            <small>28 bài · 5 bộ môn</small>
+          <span className="mobile-nav-label">Học theo bộ môn</span>
+          {GAME_CATALOG.map((game) => (
+            <a
+              key={`learn-${game.id}`}
+              href={game.learnHref}
+              onClick={() => setMobileOpen(false)}
+            >
+              <span>Học {game.name.toLowerCase()}</span>
+              <small>{game.lessons.length} bài</small>
+            </a>
+          ))}
+          <a
+            href="#/hoc"
+            className="mobile-nav-all"
+            onClick={() => setMobileOpen(false)}
+          >
+            Học viện Kỳ Đạo · 28 bài
           </a>
+          <span className="mobile-nav-label">Online</span>
           <a href="#/online" onClick={() => setMobileOpen(false)}>
             <span>Chơi online</span>
             <small>Mã phòng</small>

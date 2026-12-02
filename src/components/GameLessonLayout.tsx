@@ -9,6 +9,16 @@ import {
   WarningCircle,
 } from '@phosphor-icons/react'
 import { LessonQuiz, type QuizData } from './LessonQuiz'
+import { LearnCourseNav } from './LearnCourseNav'
+import type { GameId } from '../lib/catalog'
+
+function gameIdFromPlayHref(href: string): GameId {
+  if (href.includes('/caro')) return 'caro'
+  if (href.includes('/chess')) return 'chess'
+  if (href.includes('/xiangqi')) return 'xiangqi'
+  if (href.includes('/shogi')) return 'shogi'
+  return 'go'
+}
 
 export interface GameLessonMeta {
   id: string
@@ -68,14 +78,13 @@ export function GameLessonLayout({
   const next = index < lessons.length - 1 ? lessons[index + 1] : null
   const percent = Math.round((completed.length / lessons.length) * 100)
 
+  const gameId = gameIdFromPlayHref(playHref)
+
   return (
     <div className="learn-page game-learn">
+      <LearnCourseNav active={gameId} />
       <div className="container learn-hero">
         <div>
-          <a className="learn-back-link" href="#/hoc">
-            <ArrowLeft size={14} aria-hidden="true" />
-            Học viện Kỳ Đạo
-          </a>
           <span className="eyebrow">
             Học {gameName}
             {gameHanTu ? ` · ${gameHanTu}` : ''}

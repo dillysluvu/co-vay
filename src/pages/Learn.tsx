@@ -12,6 +12,7 @@ import {
 } from '@phosphor-icons/react'
 import { Board } from '../components/Board'
 import { GameTabs } from '../components/GameTabs'
+import { LearnCourseNav } from '../components/LearnCourseNav'
 import {
   getLesson,
   lessons,
@@ -276,12 +277,9 @@ export function Learn({ lessonId }: LearnProps) {
         learnLabel="Học luật cờ vây"
       />
       <div className="learn-page">
+        <LearnCourseNav active="go" />
         <div className="container learn-hero">
           <div>
-            <a className="learn-back-link" href="#/hoc">
-              <ArrowLeft size={14} aria-hidden="true" />
-              Học viện Kỳ Đạo
-            </a>
             <span className="eyebrow">Học cờ vây · 圍棋</span>
             <h1>Từ nước đầu tiên đến ván đấu đầu tiên.</h1>
           <p className="learn-intro">
