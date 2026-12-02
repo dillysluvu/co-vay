@@ -14,6 +14,7 @@ import {
   WarningCircle,
 } from '@phosphor-icons/react'
 import { Board } from '../components/Board'
+import { FriendsCard } from '../components/FriendsCard'
 import { useRoute, navigate } from '../lib/router'
 import {
   BLACK,
@@ -210,7 +211,7 @@ export function Online() {
     const url = onlineLink(value)
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Cờ Vây online', text: `Mã phòng: ${value}`, url })
+        await navigator.share({ title: 'Kỳ Đạo online', text: `Mã phòng: ${value}`, url })
       } catch {
         // Người dùng có thể hủy hộp thoại chia sẻ.
       }
@@ -276,17 +277,19 @@ export function Online() {
       <div className="play-page online-page">
         <div className="container play-hero online-hero">
           <div>
-            <span className="eyebrow">Chơi online</span>
+            <span className="eyebrow">Chơi online · Cờ vây</span>
             <h1>Mời bạn bè bằng một mã phòng.</h1>
             <p>
-              Không cần tài khoản hay cài đặt. Tạo phòng, gửi mã 6 ký tự, rồi cùng
-              chơi trên hai thiết bị khác nhau. Chủ phòng cầm Đen và đi trước.
+              Không cần tài khoản hay cài đặt. Tạo phòng cờ vây, gửi mã 6 ký tự,
+              rồi cùng chơi trên hai thiết bị khác nhau. Chủ phòng cầm Đen và đi
+              trước. Bốn bàn cờ còn lại đang chơi với máy hoặc hai người cùng
+              thiết bị.
             </p>
           </div>
           <div className="play-hero-actions">
             <a className="btn btn-secondary" href="#/choi">
               <GameController size={18} aria-hidden="true" />
-              Chơi với máy
+              Chơi cờ vây với máy
             </a>
           </div>
         </div>
@@ -392,6 +395,10 @@ export function Online() {
               đừng chia sẻ thông tin nhạy cảm trong tên phòng.
             </p>
           </aside>
+        </div>
+
+        <div className="container friends-section">
+          <FriendsCard onToast={showToast} />
         </div>
       </div>
     )
@@ -568,6 +575,10 @@ export function Online() {
               </button>
             </>
           )}
+        </div>
+
+        <div className="container friends-section">
+          <FriendsCard roomCode={room.code} onToast={showToast} />
         </div>
 
         {confirmClose && (

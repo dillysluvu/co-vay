@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Học và chơi cờ vây — bàn cờ tương tác, bài học tiếng Việt và AI vừa sức.",
+  "description": "Kỳ Đạo — học và chơi cờ vây, caro, cờ vua, cờ tướng, shogi với AI, bài học tương tác và phòng online.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -15,6 +15,7 @@
     "@fontsource-variable/lora": "^5.3.0",
     "@fontsource/be-vietnam-pro": "^5.3.0",
     "@phosphor-icons/react": "^2.1.10",
+    "chess.js": "^1.4.0",
     "mqtt": "^5.16.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -5,7 +5,6 @@ import {
   DeviceMobile,
   GameController,
   HandPointing,
-  PuzzlePiece,
   Robot,
   UsersThree,
 } from '@phosphor-icons/react'
@@ -33,31 +32,31 @@ const heroGame = createGame(9, { setup: heroSetup, toPlay: WHITE })
 
 const features = [
   {
-    icon: HandPointing,
-    title: 'Hiểu luật bằng cách chơi',
-    text: 'Mỗi bài học là một thế cờ nhỏ. Bạn tự tay đặt quân để khám phá khí, bắt quân, ko — không chỉ đọc lý thuyết.',
+    icon: GameController,
+    title: 'Năm bộ môn, một nơi',
+    text: 'Cờ vây, caro, cờ vua, cờ tướng và shogi. Mỗi game có bàn cờ riêng, luật đầy đủ, AI ba mức độ và lộ trình học tương tác.',
   },
   {
     icon: Robot,
     title: 'AI vừa sức, không áp lực',
-    text: 'Ba mức độ từ nhập môn đến trung cấp. AI phản hồi theo thế cờ, biết bắt quân và giữ lãnh thổ, nhưng vẫn đủ dễ để bạn thắng.',
+    text: 'Từ AI biết chặn bốn ở caro đến minimax ở cờ vua, cờ tướng và shogi. Ba mức độ để bạn chọn nhịp học thoải mái.',
   },
   {
-    icon: PuzzlePiece,
-    title: 'Ba kích thước bàn cờ',
-    text: 'Bắt đầu với 9×9 để học nhanh, chuyển lên 13×13 khi đã quen, rồi thử 19×19 — bàn cờ chuẩn của những kỳ thủ.',
+    icon: HandPointing,
+    title: 'Học bằng thế cờ thật',
+    text: 'Mỗi bài học là một thế cờ nhỏ để bạn tự tay đi. Không chỉ đọc lý thuyết — bạn thấy luật chuyển động ngay trên bàn.',
   },
   {
     icon: UsersThree,
     title: 'Chơi cùng nhau',
-    text: 'Hai người trên cùng một thiết bị, hoặc online qua mã phòng trên hai thiết bị khác nhau. Không cần tài khoản.',
+    text: 'Hai người trên cùng một thiết bị, hoặc online qua mã phòng. Lưu bạn bè bằng mã kết bạn để mời lại nhanh hơn.',
   },
 ]
 
 const benefits = [
-  'Quan sát toàn bộ bàn cờ trước khi đặt quân.',
-  'Cân bằng giữa lãnh thổ, ảnh hưởng và rủi ro.',
-  'Kiên nhẫn với những nước đi nhỏ nhưng có ý nghĩa.',
+  'Quan sát toàn bộ bàn cờ trước khi đi một nước.',
+  'Cân bằng giữa tấn công, phòng thủ và thời gian.',
+  'Kiên nhẫn với những nước nhỏ nhưng có ý nghĩa.',
 ]
 
 export function Home() {
@@ -70,40 +69,33 @@ export function Home() {
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-copy">
-            <span className="eyebrow">Kỳ đạo · Cờ vây</span>
+            <span className="eyebrow">Kỳ Đạo · Năm bàn cờ</span>
             <h1>
-              Một bàn cờ.
+              Năm bàn cờ.
               <br />
-              <em>Vô hạn</em> cách nghĩ.
+              <em>Một con đường.</em>
             </h1>
             <p className="hero-lead">
-              Học luật cờ vây từ con số 0, rồi bước vào những ván đấu thật với
-              AI vừa sức. Không cần tài khoản, không quảng cáo — chỉ có bạn và
-              361 giao điểm.
+              Cờ vây, caro, cờ vua, cờ tướng và shogi — tất cả trong một nơi.
+              Học luật bằng thế cờ tương tác, chơi với AI vừa sức, hoặc rủ bạn
+              qua phòng cờ vây. Không cần tài khoản, không quảng cáo.
             </p>
 
             <div className="hero-actions">
-              <a
-                className="btn btn-primary btn-lg"
-                href={`#/hoc/${firstIncomplete}`}
-              >
-                {allComplete
-                  ? 'Học lại từ đầu'
-                  : count > 0
-                    ? 'Tiếp tục học'
-                    : 'Học từ bài đầu'}
+              <a className="btn btn-primary btn-lg" href="#/tro-choi">
+                Khám phá năm bàn cờ
                 <ArrowRight size={18} weight="bold" aria-hidden="true" />
               </a>
               <a className="btn btn-secondary btn-lg" href="#/choi">
                 <GameController size={19} aria-hidden="true" />
-                Chơi với máy
+                Chơi cờ vây
               </a>
             </div>
 
             <ul className="hero-meta" aria-label="Điểm nổi bật">
               <li>
                 <CheckCircle size={16} weight="fill" aria-hidden="true" />
-                {total} bài tương tác
+                5 bộ môn · 28 bài học
               </li>
               <li>
                 <Robot size={16} weight="fill" aria-hidden="true" />
@@ -119,8 +111,8 @@ export function Home() {
               <div className="hero-progress-label">
                 <span>
                   {count > 0
-                    ? `Bạn đã hoàn thành ${count}/${total} bài`
-                    : 'Lộ trình 8 bài, bắt đầu từ con số 0'}
+                    ? `Bạn đã hoàn thành ${count}/${total} bài cờ vây`
+                    : 'Lộ trình cờ vây 8 bài, bắt đầu từ con số 0'}
                 </span>
                 <span>{progressPercent}%</span>
               </div>
@@ -170,13 +162,14 @@ export function Home() {
       <section className="section home-features" aria-labelledby="features-title">
         <div className="container">
           <div className="section-heading">
-            <span className="eyebrow">Vì sao là cờ vây?</span>
+            <span className="eyebrow">Vì sao là Kỳ Đạo?</span>
             <h2 id="features-title">
-              Một trò chơi, nhiều cách để trưởng thành.
+              Năm bàn cờ, năm cách rèn luyện.
             </h2>
             <p>
-              Cờ vây không có quân vua để bảo vệ. Mỗi nước đi là một lựa chọn
-              giữa đất và ảnh hưởng, giữa tấn công và buông bỏ.
+              Cờ vây dạy cách chia lãnh thổ. Caro dạy nhìn đường dài. Cờ vua,
+              cờ tướng và shogi dạy cách phối hợp quân. Cùng một tinh thần: đi
+              chậm, nhìn xa, chịu trách nhiệm với từng nước.
             </p>
           </div>
 
@@ -206,11 +199,17 @@ export function Home() {
         <div className="container">
           <div className="path-header">
             <div className="section-heading">
-              <span className="eyebrow">Lộ trình học</span>
+              <span className="eyebrow">Lộ trình cờ vây</span>
               <h2 id="path-title">Từ nước đầu tiên đến ván đấu đầu tiên.</h2>
               <p>
-                Tám bài ngắn, mỗi bài có một thế cờ để bạn thử ngay. Hoàn thành
-                bài nào, tiến độ được lưu trên trình duyệt của bạn.
+                Tám bài cờ vây, mỗi bài có một thế cờ để bạn thử ngay. Hoàn
+                thành bài nào, tiến độ được lưu trên trình duyệt của bạn.
+              </p>
+              <p className="path-crosslinks">
+                Muốn đổi bàn? Học luật{' '}
+                <a href="#/caro/hoc">caro</a>, <a href="#/chess/hoc">cờ vua</a>
+                , <a href="#/xiangqi/hoc">cờ tướng</a> hoặc{' '}
+                <a href="#/shogi/hoc">shogi</a>.
               </p>
             </div>
             <div className="path-progress" aria-label="Tiến độ lộ trình">
@@ -276,8 +275,8 @@ export function Home() {
           <div className="quote-card">
             <span className="eyebrow">Một cách nghĩ</span>
             <blockquote id="quote-title">
-              “Cờ vây không dạy bạn chiếm lấy mọi thứ. Nó dạy bạn biết chỗ nào
-              nên buông.”
+              “Cờ không dạy bạn chiếm lấy mọi thứ. Nó dạy bạn biết chỗ nào nên
+              buông.”
             </blockquote>
             <p className="quote-note">Kỳ đạo — con đường của bàn cờ</p>
             <div className="quote-enso" aria-hidden="true">
@@ -319,19 +318,19 @@ export function Home() {
           <div className="cta-band">
             <div className="cta-copy">
               <span className="eyebrow">Sẵn sàng?</span>
-              <h2>Đặt quân đầu tiên. Phần còn lại cứ để bàn cờ kể.</h2>
+              <h2>Chọn một bàn cờ. Rồi để nước đầu tiên dẫn đường.</h2>
               <p>
-                Một ván 9×9 chỉ mất vài phút. Bạn có thể học luật trước, hoặc
-                vào chơi ngay và để AI nhắc bạn khi cần.
+                Năm bàn cờ, tất cả đều miễn phí. Bạn có thể học luật trước,
+                hoặc vào chơi ngay và để AI nhắc bạn khi cần.
               </p>
             </div>
             <div className="cta-actions">
-              <a className="btn btn-primary btn-lg" href="#/choi">
+              <a className="btn btn-primary btn-lg" href="#/tro-choi">
                 <GameController size={19} aria-hidden="true" />
-                Chơi ván đầu tiên
+                Chọn bàn cờ
               </a>
               <a className="btn btn-ghost" href="#/hoc/ban-co">
-                Xem bài học
+                Học cờ vây
                 <ArrowRight size={16} aria-hidden="true" />
               </a>
               <a className="btn btn-ghost" href="#/online">
