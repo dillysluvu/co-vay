@@ -1,6 +1,8 @@
 import {
+  memo,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -335,7 +337,7 @@ function drawTerritory(
   context.restore()
 }
 
-export function Board({
+export const Board = memo(function Board({
   size,
   board,
   toPlay,
@@ -353,6 +355,11 @@ export function Board({
   ariaLabel,
 }: BoardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const staticLayerRef = useRef<{
+    key: string
+    canvas: HTMLCanvasElement
+  } | null>(null)
+  const hoverRef = useRef<number | null>(null)
   const [width, setWidth] = useState(0)
   const [hover, setHover] = useState<number | null>(null)
   const [cursor, setCursor] = useState(() =>
@@ -362,8 +369,14 @@ export function Board({
   const [announcement, setAnnouncement] = useState('')
   const instructionsId = useId()
 
+  const territory = useMemo(
+    () => (scoring ? territoryOwners(board, size, deadStones) : null),
+    [scoring, board, size, deadStones],
+  )
+
   useEffect(() => {
     setCursor(Math.floor(size * size * 0.5))
+    hoverRef.current = null
     setHover(null)
   }, [size])
 
@@ -371,8 +384,8 @@ export function Board({
     const canvas = canvasRef.current
     if (!canvas) return
     const observer = new ResizeObserver((entries) => {
-      const next = entries[0]?.contentRect.width ?? 0
-      if (next > 0) setWidth(next)
+      const next = Math.round(entries[0]?.contentRect.width ?? 0)
+      if (next > 0) setWidth((previous) => (previous === next ? previous : next))
     })
     observer.observe(canvas)
     return () => observer.disconnect()
@@ -381,7 +394,7 @@ export function Board({
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas || width <= 0) return
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5)
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
     const targetSize = Math.round(width * dpr)
     if (canvas.width !== targetSize || canvas.height !== targetSize) {
       canvas.width = targetSize
@@ -390,18 +403,36 @@ export function Board({
     const context = canvas.getContext('2d')
     if (!context) return
     context.setTransform(dpr, 0, 0, dpr, 0, 0)
-    context.clearRect(0, 0, width, width)
 
     const geo = geometry(width, size)
     const { pad, cell } = geo
-    drawWood(context, width, size)
-    drawGrid(context, width, size, geo)
+    const layerKey = `${targetSize}:${size}:${dpr}`
+    if (staticLayerRef.current?.key !== layerKey) {
+      const offscreen = document.createElement('canvas')
+      offscreen.width = targetSize
+      offscreen.height = targetSize
+      const offCtx = offscreen.getContext('2d')
+      if (offCtx) {
+        offCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        drawWood(offCtx, width, size)
+        drawGrid(offCtx, width, size, geo)
+        staticLayerRef.current = { key: layerKey, canvas: offscreen }
+      }
+    }
 
-    if (scoring) {
+    if (staticLayerRef.current) {
+      context.drawImage(staticLayerRef.current.canvas, 0, 0, width, width)
+    } else {
+      context.clearRect(0, 0, width, width)
+      drawWood(context, width, size)
+      drawGrid(context, width, size, geo)
+    }
+
+    if (scoring && territory) {
       drawTerritory(
         context,
         geo,
-        territoryOwners(board, size, deadStones),
+        territory,
         size,
         deadStones,
         board,
@@ -535,6 +566,7 @@ export function Board({
     libertyGroup,
     deadStones,
     scoring,
+    territory,
     disabled,
     readOnly,
     hover,
@@ -562,7 +594,11 @@ export function Board({
 
   function handlePointerMove(event: PointerEvent<HTMLCanvasElement>) {
     if (readOnly || (disabled && !scoring)) return
-    setHover(pointFromEvent(event))
+    const next = pointFromEvent(event)
+    if (next !== hoverRef.current) {
+      hoverRef.current = next
+      setHover(next)
+    }
   }
 
   function handlePointerDown(event: PointerEvent<HTMLCanvasElement>) {
@@ -660,7 +696,12 @@ export function Board({
         tabIndex={readOnly ? -1 : 0}
         onPointerMove={handlePointerMove}
         onPointerDown={handlePointerDown}
-        onPointerLeave={() => setHover(null)}
+        onPointerLeave={() => {
+          if (hoverRef.current !== null) {
+            hoverRef.current = null
+            setHover(null)
+          }
+        }}
         onKeyDown={handleKeyDown}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
@@ -677,4 +718,4 @@ export function Board({
       </div>
     </div>
   )
-}
+})

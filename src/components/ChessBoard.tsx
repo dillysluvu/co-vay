@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { Chess, Color, PieceSymbol, Square } from 'chess.js'
 import { ChessPiece } from './ChessPiece'
 
@@ -27,7 +27,7 @@ function squareOf(row: number, col: number): Square {
   return `${FILES[col]}${8 - row}` as Square
 }
 
-export function ChessBoard({
+export const ChessBoard = memo(function ChessBoard({
   game,
   onMove,
   disabled,
@@ -45,26 +45,31 @@ export function ChessBoard({
     setSelected(null)
   }, [fen])
 
-  const targets = new Map<Square, boolean>()
-  if (selected) {
-    for (const move of game.moves({ square: selected, verbose: true })) {
-      targets.set(move.to as Square, Boolean(move.captured))
-    }
-  }
+  const board = useMemo(() => game.board(), [game, fen])
 
-  const checkSquare = (() => {
+  const targets = useMemo(() => {
+    const map = new Map<Square, boolean>()
+    if (selected) {
+      for (const move of game.moves({ square: selected, verbose: true })) {
+        map.set(move.to as Square, Boolean(move.captured))
+      }
+    }
+    return map
+  }, [game, fen, selected])
+
+  const checkSquare = useMemo(() => {
     if (!game.isCheck()) return null
     const turn = game.turn()
     for (let row = 0; row < 8; row += 1) {
       for (let col = 0; col < 8; col += 1) {
-        const piece = game.board()[row][col]
+        const piece = board[row][col]
         if (piece && piece.type === 'k' && piece.color === turn) {
           return squareOf(row, col)
         }
       }
     }
     return null
-  })()
+  }, [game, fen, board])
 
   const rows = orientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0]
   const cols = orientation === 'w' ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0]
@@ -114,7 +119,7 @@ export function ChessBoard({
         {rows.map((row) =>
           cols.map((col) => {
             const square = squareOf(row, col)
-            const piece = game.board()[row][col]
+            const piece = board[row][col]
             const isLight = (row + col) % 2 === 0
             const isSelected = selected === square
             const isTarget = targets.has(square)
@@ -176,4 +181,4 @@ export function ChessBoard({
       </div>
     </div>
   )
-}
+})

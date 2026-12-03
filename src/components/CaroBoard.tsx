@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { memo, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   BLACK,
   CARO_COLUMNS,
@@ -26,7 +26,13 @@ const STARS = new Set([
   indexOf(7, 7),
 ])
 
-export function CaroBoard({
+const CARO_INDICES = Array.from(
+  { length: CARO_SIZE * CARO_SIZE },
+  (_, index) => index,
+)
+const CARO_ROWS = Array.from({ length: CARO_SIZE }, (_, row) => row)
+
+export const CaroBoard = memo(function CaroBoard({
   board,
   onPlay,
   disabled,
@@ -37,7 +43,7 @@ export function CaroBoard({
 }: CaroBoardProps) {
   const [focus, setFocus] = useState(indexOf(7, 7))
   const refs = useRef<Array<HTMLButtonElement | null>>([])
-  const winSet = new Set(winLine ?? [])
+  const winSet = useMemo(() => new Set(winLine ?? []), [winLine])
 
   function handleKey(event: KeyboardEvent<HTMLDivElement>) {
     if (readOnly) return
@@ -70,7 +76,7 @@ export function CaroBoard({
       </div>
       <div className="caro-board-row">
         <div className="caro-row-labels" aria-hidden="true">
-          {Array.from({ length: CARO_SIZE }, (_, row) => (
+          {CARO_ROWS.map((row) => (
             <span key={row}>{row + 1}</span>
           ))}
         </div>
@@ -80,7 +86,7 @@ export function CaroBoard({
           aria-label={ariaLabel}
           onKeyDown={handleKey}
         >
-          {Array.from({ length: CARO_SIZE * CARO_SIZE }, (_, index) => {
+          {CARO_INDICES.map((index) => {
             const value = board[index]
             const isWin = winSet.has(index)
             const isLast = lastMove === index
@@ -122,4 +128,4 @@ export function CaroBoard({
       </div>
     </div>
   )
-}
+})

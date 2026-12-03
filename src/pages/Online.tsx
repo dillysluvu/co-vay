@@ -357,8 +357,8 @@ export function Online() {
       <div className="play-page online-page">
         <div className="container play-hero online-hero">
           <div>
-            <span className="eyebrow">Chơi online · Năm bàn cờ</span>
-            <h1>Năm bàn cờ, một mã phòng.</h1>
+            <span className="eyebrow">Chơi online · Mã phòng</span>
+            <h1>Mở bàn cờ, chia sẻ một mã phòng.</h1>
             <p>
               Không cần tài khoản hay cài đặt. Chọn cờ vây, caro, cờ vua, cờ
               tướng hoặc shogi, gửi mã phòng, rồi cùng chơi trên hai thiết bị

@@ -693,11 +693,20 @@ export function chooseShogiMove(
   }
 
   const depth = level === 'intermediate' ? 2 : 1
-  const scored = moves.map((move) => {
+  const ordered = orderMoves(position, moves)
+  const scored: { move: ShogiMove; score: number }[] = []
+  let alpha = -Infinity
+
+  for (const move of ordered) {
     const next = applyShogiMove(position, move)
-    const score = -negamax(next, depth - 1, -Infinity, Infinity)
-    return { move, score: score + Math.random() * 7 }
-  })
+    const searchBeta =
+      alpha === -Infinity
+        ? Infinity
+        : -(level === 'casual' ? alpha - 45 : alpha)
+    const score = -negamax(next, depth - 1, -Infinity, searchBeta)
+    if (score > alpha) alpha = score
+    scored.push({ move, score: score + Math.random() * 7 })
+  }
   scored.sort((a, b) => b.score - a.score)
 
   if (level === 'casual' && scored.length > 3 && Math.random() < 0.12) {

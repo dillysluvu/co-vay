@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowCounterClockwise,
   Books,
@@ -23,9 +23,9 @@ import {
   AI_LEVELS,
   aiLevelDescription,
   aiLevelLabel,
-  chooseAIMove,
   type AILevel,
 } from '../lib/ai'
+import { computeGoMoveAsync } from '../lib/aiClient'
 import {
   BLACK,
   WHITE,
@@ -146,7 +146,13 @@ export function Play() {
   const showScore =
     game.phase === 'scoring' ||
     (game.phase === 'finished' && game.result?.reason === 'score')
-  const score = computeScore(game.board, game.size, deadStones, game.komi)
+  const score = useMemo(
+    () =>
+      showScore
+        ? computeScore(game.board, game.size, deadStones, game.komi)
+        : null,
+    [showScore, game.board, game.size, deadStones, game.komi],
+  )
   const tip = TIPS[Math.floor(game.moveNumber / 8) % TIPS.length]
 
   useEffect(() => {
@@ -169,45 +175,44 @@ export function Play() {
       return
     }
 
+    let cancelled = false
     setAiThinking(true)
-    const timer = window.setTimeout(() => {
-      const current = game
-      if (current.phase !== 'playing') {
-        setAiThinking(false)
-        return
-      }
-
-      const move = chooseAIMove(current, settings.level)
-      if (move.index === null) {
-        const result = passTurn(current)
-        if (result.ok) {
-          setGame(result.state)
-          setToast({ message: 'Máy bỏ lượt.', type: 'info' })
-        }
-      } else {
-        const result = playMove(current, move.index)
-        if (result.ok) {
-          setGame(result.state)
-          const captured = result.captured?.length ?? 0
-          if (captured > 0) {
-            playCaptureSound()
-            setToast({
-              message: `Máy bắt ${captured} quân ${capturedName(current.toPlay)}.`,
-              type: 'info',
-            })
-          } else {
-            playStoneSound()
+    const current = game
+    computeGoMoveAsync(current, settings.level)
+      .then((move) => {
+        if (cancelled || current.phase !== 'playing') return
+        if (move.index === null) {
+          const result = passTurn(current)
+          if (result.ok) {
+            setGame(result.state)
+            setToast({ message: 'Máy bỏ lượt.', type: 'info' })
           }
         } else {
-          const fallback = passTurn(current)
-          if (fallback.ok) setGame(fallback.state)
+          const result = playMove(current, move.index)
+          if (result.ok) {
+            setGame(result.state)
+            const captured = result.captured?.length ?? 0
+            if (captured > 0) {
+              playCaptureSound()
+              setToast({
+                message: `Máy bắt ${captured} quân ${capturedName(current.toPlay)}.`,
+                type: 'info',
+              })
+            } else {
+              playStoneSound()
+            }
+          } else {
+            const fallback = passTurn(current)
+            if (fallback.ok) setGame(fallback.state)
+          }
         }
-      }
-      setAiThinking(false)
-    }, 420 + Math.random() * 520)
+      })
+      .finally(() => {
+        if (!cancelled) setAiThinking(false)
+      })
 
     return () => {
-      window.clearTimeout(timer)
+      cancelled = true
       setAiThinking(false)
     }
   }, [
@@ -700,7 +705,7 @@ export function Play() {
             )}
           </section>
 
-          {showScore && (
+          {showScore && score && (
             <section className="score-panel card" aria-labelledby="score-title">
               <div className="panel-heading">
                 <span id="score-title">

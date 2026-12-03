@@ -427,11 +427,20 @@ export function chooseXiangqiMove(
   }
 
   const depth = level === 'casual' ? 1 : 2
-  const scored = moves.map((move) => {
+  const ordered = orderMoves(moves)
+  const scored: { move: XqMove; score: number }[] = []
+  let alpha = -Infinity
+
+  for (const move of ordered) {
     const next = applyMove(board, move.from, move.to)
-    const score = -negamax(next.board, otherColor(color), depth, -Infinity, Infinity)
-    return { move, score: score + Math.random() * 6 }
-  })
+    const searchBeta =
+      alpha === -Infinity
+        ? Infinity
+        : -(level === 'casual' ? alpha - 45 : alpha)
+    const score = -negamax(next.board, otherColor(color), depth, -Infinity, searchBeta)
+    if (score > alpha) alpha = score
+    scored.push({ move, score: score + Math.random() * 6 })
+  }
   scored.sort((a, b) => b.score - a.score)
 
   if (level === 'casual' && scored.length > 3 && Math.random() < 0.15) {

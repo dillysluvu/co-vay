@@ -167,11 +167,17 @@ export function chooseChessMove(game: Chess, level: ChessLevel): string | null {
 
   const depth = level === 'casual' ? 2 : 3
   const scores: { move: Move; score: number }[] = []
+  let alpha = -Infinity
 
   for (const move of moves) {
     work.move(move)
-    const score = -negamax(work, depth - 1, -Infinity, Infinity)
+    const searchBeta =
+      alpha === -Infinity
+        ? Infinity
+        : -(level === 'casual' ? alpha - 45 : alpha)
+    const score = -negamax(work, depth - 1, -Infinity, searchBeta)
     work.undo()
+    if (score > alpha) alpha = score
     scores.push({ move, score: score + Math.random() * 4 })
   }
 

@@ -65,11 +65,11 @@ export function Home() {
       <section className="hero">
         <div className="container hero-grid">
           <div className="hero-copy">
-            <span className="eyebrow">Kỳ Đạo · Năm bàn cờ</span>
+            <span className="eyebrow">Kỳ Đạo</span>
             <h1>
-              Năm bàn cờ.
+              Tĩnh một nước cờ.
               <br />
-              <em>Một con đường.</em>
+              <em>Sáng cả thế cục.</em>
             </h1>
             <p className="hero-lead">
               Cờ vây, caro, cờ vua, cờ tướng và shogi — tất cả trong một nơi.
@@ -491,7 +491,7 @@ export function Home() {
         <div className="container">
           <div className="section-heading">
             <span className="eyebrow">Vì sao là Kỳ Đạo?</span>
-            <h2 id="features-title">Năm bàn cờ, năm cách rèn luyện.</h2>
+            <h2 id="features-title">Mỗi thế cờ, một cách rèn tâm.</h2>
             <p>
               Cờ vây dạy cách chia lãnh thổ. Caro dạy nhìn đường dài. Cờ vua,
               cờ tướng và shogi dạy cách phối hợp quân. Cùng một tinh thần: đi

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowCounterClockwise,
   ArrowsDownUp,
@@ -24,7 +24,6 @@ import { useUndoShortcut } from '../lib/useUndoShortcut'
 import type { GameTab } from '../lib/router'
 import {
   applyMove,
-  chooseXiangqiMove,
   createXiangqiBoard,
   describeMove,
   gameResult,
@@ -36,6 +35,7 @@ import {
   type XqColor,
   type XqLevel,
 } from '../lib/xiangqi'
+import { computeXiangqiMoveAsync } from '../lib/aiClient'
 import {
   playCaptureSound,
   playInvalidSound,
@@ -150,7 +150,8 @@ function XiangqiPlay() {
 
   const turn: XqColor = history.length % 2 === 0 ? 'r' : 'b'
   const aiColor = otherColor(settings.playerColor)
-  const result = gameResult(board, turn)
+  const result = useMemo(() => gameResult(board, turn), [board, turn])
+  const inCheck = useMemo(() => isInCheck(board, turn), [board, turn])
   const finished = result.over || resignedBy !== null
   const resultWinner = resignedBy
     ? otherColor(resignedBy)
@@ -160,7 +161,7 @@ function XiangqiPlay() {
   const lastMove = history[history.length - 1] ?? null
   const isPlayerTurn =
     settings.opponent === 'human' || turn === settings.playerColor
-  const balance = materialBalance(board)
+  const balance = useMemo(() => materialBalance(board), [board])
 
   useEffect(() => {
     setSoundEnabled(sound)
@@ -181,35 +182,42 @@ function XiangqiPlay() {
     ) {
       return
     }
+    let cancelled = false
     setAiThinking(true)
-    const timer = window.setTimeout(() => {
-      const move = chooseXiangqiMove(board, aiColor, settings.level)
-      if (move) {
-        const label = describeMove(board, move.from, move.to)
-        const next = applyMove(board, move.from, move.to)
-        setBoard(next.board)
-        setHistory((previous) => [
-          ...previous,
-          {
-            from: move.from,
-            to: move.to,
-            label,
-            captured: Boolean(next.captured),
-          },
-        ])
-        if (next.captured) playCaptureSound()
-        else playStoneSound()
-        const nextResult = gameResult(next.board, otherColor(aiColor))
-        if (nextResult.over) {
-          playSuccessSound()
-          setToast({ message: 'Máy đã chiếu hết. Ván đấu kết thúc.', type: 'error' })
-        } else if (isInCheck(next.board, otherColor(aiColor))) {
-          setToast({ message: 'Bạn đang bị chiếu tướng!', type: 'error' })
+    computeXiangqiMoveAsync(board, aiColor, settings.level)
+      .then((move) => {
+        if (cancelled) return
+        if (move) {
+          const label = describeMove(board, move.from, move.to)
+          const next = applyMove(board, move.from, move.to)
+          setBoard(next.board)
+          setHistory((previous) => [
+            ...previous,
+            {
+              from: move.from,
+              to: move.to,
+              label,
+              captured: Boolean(next.captured),
+            },
+          ])
+          if (next.captured) playCaptureSound()
+          else playStoneSound()
+          const nextResult = gameResult(next.board, otherColor(aiColor))
+          if (nextResult.over) {
+            playSuccessSound()
+            setToast({ message: 'Máy đã chiếu hết. Ván đấu kết thúc.', type: 'error' })
+          } else if (isInCheck(next.board, otherColor(aiColor))) {
+            setToast({ message: 'Bạn đang bị chiếu tướng!', type: 'error' })
+          }
         }
-      }
+      })
+      .finally(() => {
+        if (!cancelled) setAiThinking(false)
+      })
+    return () => {
+      cancelled = true
       setAiThinking(false)
-    }, 280 + Math.random() * 320)
-    return () => window.clearTimeout(timer)
+    }
   }, [board, turn, aiColor, settings, finished])
 
   function showToast(message: string, type: ToastType = 'info') {
@@ -308,7 +316,7 @@ function XiangqiPlay() {
         : `Hết nước đi — ${colorName(result.winner === 'draw' ? turn : (result.winner as XqColor))} thắng.`
     }
     if (aiThinking) return 'Máy đang suy nghĩ…'
-    if (isInCheck(board, turn)) return `Chiếu tướng! Lượt ${colorName(turn)}.`
+    if (inCheck) return `Chiếu tướng! Lượt ${colorName(turn)}.`
     if (settings.opponent === 'ai') {
       return turn === settings.playerColor ? 'Lượt của bạn.' : 'Lượt của máy.'
     }
@@ -381,7 +389,7 @@ function XiangqiPlay() {
                   Lượt {colorName(turn)}
                 </span>
               )}
-              {isInCheck(board, turn) && !finished && (
+              {inCheck && !finished && (
                 <span className="pill pill-accent">Chiếu tướng</span>
               )}
               {aiThinking && (

@@ -16,6 +16,7 @@ import { ChessBoard } from '../components/ChessBoard'
 import { ChessPiece } from '../components/ChessPiece'
 import { FriendsCard } from '../components/FriendsCard'
 import { ShogiBoard } from '../components/ShogiBoard'
+import { ShogiPiece } from '../components/ShogiPiece'
 import { XiangqiBoard } from '../components/XiangqiBoard'
 import { useBoardRoom, type BoardRoomSignal } from '../hooks/useBoardRoom'
 import {
@@ -27,11 +28,9 @@ import {
 import {
   SHOGI_BASE_NAMES,
   SHOGI_HAND_TYPES,
-  SHOGI_SYMBOLS,
   handCount,
   isInCheck as shogiInCheck,
   movesFrom,
-  pieceSymbol,
   type ShogiColor,
   type ShogiHandType,
   type ShogiMove,
@@ -684,7 +683,7 @@ export function BoardOnline({ code }: { code: string }) {
                 }
               >
                 <span className="shogi-hand-symbol" aria-hidden="true">
-                  <span className="shogi-hand-face">{SHOGI_SYMBOLS[type]}</span>
+                  <ShogiPiece piece={{ color, type }} compact />
                 </span>
                 <span className="shogi-hand-count">
                   {handCount(state.position, color, type)}
@@ -1262,10 +1261,14 @@ export function BoardOnline({ code }: { code: string }) {
                   className="promotion-option"
                   onClick={() => chooseShogiPromotion(true)}
                 >
-                  <span className="promotion-symbol" aria-hidden="true">
+                  <span className="promotion-symbol is-shogi" aria-hidden="true">
                     {(() => {
                       const piece = state.position.board[shogiPromotion.from]
-                      return piece ? pieceSymbol({ ...piece, promoted: true }) : '?'
+                      return piece ? (
+                        <ShogiPiece piece={{ ...piece, promoted: true }} compact />
+                      ) : (
+                        '?'
+                      )
                     })()}
                   </span>
                   <span>Phong cấp</span>
@@ -1275,10 +1278,14 @@ export function BoardOnline({ code }: { code: string }) {
                   className="promotion-option"
                   onClick={() => chooseShogiPromotion(false)}
                 >
-                  <span className="promotion-symbol" aria-hidden="true">
+                  <span className="promotion-symbol is-shogi" aria-hidden="true">
                     {(() => {
                       const piece = state.position.board[shogiPromotion.from]
-                      return piece ? SHOGI_SYMBOLS[piece.type] : '?'
+                      return piece ? (
+                        <ShogiPiece piece={{ ...piece, promoted: false }} compact />
+                      ) : (
+                        '?'
+                      )
                     })()}
                   </span>
                   <span>Giữ nguyên</span>

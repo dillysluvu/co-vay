@@ -20,15 +20,14 @@ import {
 import { GameTabs } from '../components/GameTabs'
 import { PlayBoardNav } from '../components/PlayBoardNav'
 import { ShogiBoard } from '../components/ShogiBoard'
+import { ShogiPiece } from '../components/ShogiPiece'
 import { ShogiLessons } from '../components/ShogiLessons'
 import { useUndoShortcut } from '../lib/useUndoShortcut'
 import type { GameTab } from '../lib/router'
 import {
   SHOGI_BASE_NAMES,
   SHOGI_HAND_TYPES,
-  SHOGI_SYMBOLS,
   applyShogiMove,
-  chooseShogiMove,
   createShogiPosition,
   describeMove,
   gameResult,
@@ -37,7 +36,6 @@ import {
   levelLabel,
   movesFrom,
   otherColor,
-  pieceSymbol,
   positionKey,
   type ShogiColor,
   type ShogiHandType,
@@ -45,6 +43,7 @@ import {
   type ShogiMove,
   type ShogiPosition,
 } from '../lib/shogi'
+import { computeShogiMoveAsync } from '../lib/aiClient'
 import {
   playCaptureSound,
   playInvalidSound,
@@ -165,6 +164,7 @@ function ShogiPlay() {
   const turn = position.turn
   const aiColor = otherColor(settings.playerColor)
   const result = useMemo(() => gameResult(position), [position])
+  const inCheck = useMemo(() => isInCheck(position, turn), [position, turn])
   const finished = result.over || resignedBy !== null || draw
   const resultWinner: ShogiColor | null = resignedBy
     ? otherColor(resignedBy)
@@ -196,15 +196,22 @@ function ShogiPlay() {
     ) {
       return
     }
+    let cancelled = false
     setAiThinking(true)
-    const timer = window.setTimeout(() => {
-      const move = chooseShogiMove(position, settings.level)
-      if (move) {
-        applyAndRecord(move, position, history)
-      }
+    computeShogiMoveAsync(position, settings.level)
+      .then((move) => {
+        if (cancelled) return
+        if (move) {
+          applyAndRecord(move, position, history)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setAiThinking(false)
+      })
+    return () => {
+      cancelled = true
       setAiThinking(false)
-    }, 320 + Math.random() * 380)
-    return () => window.clearTimeout(timer)
+    }
     // applyAndRecord is intentionally omitted: it is recreated every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [position, turn, aiColor, settings, finished])
@@ -372,7 +379,7 @@ function ShogiPlay() {
         : `Hết nước đi — ${colorName(result.winner as ShogiColor)} thắng.`
     }
     if (aiThinking) return 'Máy đang suy nghĩ…'
-    if (isInCheck(position, turn)) {
+    if (inCheck) {
       return `Chiếu tướng! Lượt ${colorName(turn)}.`
     }
     if (settings.opponent === 'ai') {
@@ -439,9 +446,7 @@ function ShogiPlay() {
                 }}
               >
                 <span className="shogi-hand-symbol" aria-hidden="true">
-                  <span className="shogi-hand-face">
-                    {SHOGI_SYMBOLS[type]}
-                  </span>
+                  <ShogiPiece piece={{ color, type }} compact />
                 </span>
                 <span className="shogi-hand-count">
                   {handCount(position, color, type)}
@@ -502,7 +507,7 @@ function ShogiPlay() {
                   Lượt {colorName(turn)}
                 </span>
               )}
-              {isInCheck(position, turn) && !finished && (
+              {inCheck && !finished && (
                 <span className="pill pill-accent">Chiếu tướng</span>
               )}
               {dropType && (
@@ -915,8 +920,15 @@ function ShogiPlay() {
                   className="promotion-option"
                   onClick={() => choosePromotion(true)}
                 >
-                  <span className="promotion-symbol" aria-hidden="true">
-                    {promotionPiece ? pieceSymbol(promotionPiece) : '?'}
+                  <span className="promotion-symbol is-shogi" aria-hidden="true">
+                    {promotionPiece ? (
+                      <ShogiPiece
+                        piece={{ ...promotionPiece, promoted: true }}
+                        compact
+                      />
+                    ) : (
+                      '?'
+                    )}
                   </span>
                   <span>Phong cấp</span>
                 </button>
@@ -925,8 +937,15 @@ function ShogiPlay() {
                   className="promotion-option"
                   onClick={() => choosePromotion(false)}
                 >
-                  <span className="promotion-symbol" aria-hidden="true">
-                    {promotionPiece ? SHOGI_SYMBOLS[promotionPiece.type] : '?'}
+                  <span className="promotion-symbol is-shogi" aria-hidden="true">
+                    {promotionPiece ? (
+                      <ShogiPiece
+                        piece={{ ...promotionPiece, promoted: false }}
+                        compact
+                      />
+                    ) : (
+                      '?'
+                    )}
                   </span>
                   <span>Giữ nguyên</span>
                 </button>

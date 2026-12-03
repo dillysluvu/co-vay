@@ -25,7 +25,6 @@ import {
   WHITE,
   applyMove,
   checkWinner,
-  chooseCaroMove,
   countStones,
   createCaroBoard,
   isFull,
@@ -38,6 +37,7 @@ import {
   type Player,
   type WinInfo,
 } from '../lib/caro'
+import { computeCaroMoveAsync } from '../lib/aiClient'
 import type { GameTab } from '../lib/router'
 import {
   playCaptureSound,
@@ -174,32 +174,37 @@ function CaroPlay() {
     ) {
       return
     }
+    let cancelled = false
     setAiThinking(true)
-    const timer = window.setTimeout(() => {
-      const move = chooseCaroMove(board, aiColor, settings.level)
-      if (move !== null) {
-        const nextBoard = applyMove(board, move, aiColor)
-        const nextHistory = [
-          ...history,
-          { index: move, player: aiColor, moveNumber: history.length + 1 },
-        ]
-        setBoard(nextBoard)
-        setHistory(nextHistory)
-        const win = checkWinner(nextBoard, move)
-        if (win) {
-          setWinInfo(win)
-          playSuccessSound()
-        } else if (isFull(nextBoard)) {
-          setDraw(true)
-          playSuccessSound()
-        } else {
-          playStoneSound()
+    computeCaroMoveAsync(board, aiColor, settings.level)
+      .then((move) => {
+        if (cancelled) return
+        if (move !== null) {
+          const nextBoard = applyMove(board, move, aiColor)
+          const nextHistory = [
+            ...history,
+            { index: move, player: aiColor, moveNumber: history.length + 1 },
+          ]
+          setBoard(nextBoard)
+          setHistory(nextHistory)
+          const win = checkWinner(nextBoard, move)
+          if (win) {
+            setWinInfo(win)
+            playSuccessSound()
+          } else if (isFull(nextBoard)) {
+            setDraw(true)
+            playSuccessSound()
+          } else {
+            playStoneSound()
+          }
         }
-      }
-      setAiThinking(false)
-    }, 260 + Math.random() * 320)
+      })
+      .finally(() => {
+        if (!cancelled) setAiThinking(false)
+      })
     return () => {
-      window.clearTimeout(timer)
+      cancelled = true
+      setAiThinking(false)
     }
   }, [board, history, toPlay, settings, aiColor, finished])
 

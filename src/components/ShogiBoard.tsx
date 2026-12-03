@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   SHOGI_H,
   SHOGI_W,
@@ -7,13 +7,13 @@ import {
   legalDropSquares,
   movesFrom,
   pieceName,
-  pieceSymbol,
   pointName,
   xOf,
   yOf,
   type ShogiHandType,
   type ShogiPosition,
 } from '../lib/shogi'
+import { ShogiPiece } from './ShogiPiece'
 
 interface ShogiBoardProps {
   position: ShogiPosition
@@ -30,7 +30,7 @@ interface ShogiBoardProps {
 const FILES = '987654321'
 const RANKS = 'abcdefghi'
 
-export function ShogiBoard({
+export const ShogiBoard = memo(function ShogiBoard({
   position,
   onMove,
   dropType = null,
@@ -49,20 +49,45 @@ export function ShogiBoard({
     setSelected(null)
   }, [position])
 
-  const targets = new Set<number>(
-    dropType !== null
-      ? legalDropSquares(position, dropType)
-      : selected !== null
-        ? movesFrom(position, selected).map((move) => move.to)
-        : [],
+  const targets = useMemo(
+    () =>
+      new Set<number>(
+        dropType !== null
+          ? legalDropSquares(position, dropType)
+          : selected !== null
+            ? movesFrom(position, selected).map((move) => move.to)
+            : [],
+      ),
+    [position, dropType, selected],
   )
 
-  const checkIndex = isInCheck(position, position.turn)
-    ? position.board.findIndex(
-        (piece) =>
-          piece?.color === position.turn && piece.type === 'k',
-      )
-    : -1
+  const checkIndex = useMemo(
+    () =>
+      isInCheck(position, position.turn)
+        ? position.board.findIndex(
+            (piece) => piece?.color === position.turn && piece.type === 'k',
+          )
+        : -1,
+    [position],
+  )
+
+  const cells = useMemo(
+    () =>
+      Array.from({ length: SHOGI_W * SHOGI_H }, (_, display) => {
+        const displayX = display % SHOGI_W
+        const displayY = Math.floor(display / SHOGI_W)
+        const x = flipped ? 8 - displayX : displayX
+        const y = flipped ? 8 - displayY : displayY
+        return {
+          index: indexOf(x, y),
+          file: FILES[displayX],
+          rank: RANKS[displayY],
+          showFile: displayY === SHOGI_H - 1,
+          showRank: displayX === SHOGI_W - 1,
+        }
+      }),
+    [flipped],
+  )
 
   function activate(index: number) {
     if (readOnly || disabled) return
@@ -114,20 +139,6 @@ export function ShogiBoard({
     refs.current[index]?.focus()
   }
 
-  const cells = Array.from({ length: SHOGI_W * SHOGI_H }, (_, display) => {
-    const displayX = display % SHOGI_W
-    const displayY = Math.floor(display / SHOGI_W)
-    const x = flipped ? 8 - displayX : displayX
-    const y = flipped ? 8 - displayY : displayY
-    return {
-      index: indexOf(x, y),
-      file: FILES[displayX],
-      rank: RANKS[displayY],
-      showFile: displayY === SHOGI_H - 1,
-      showRank: displayX === SHOGI_W - 1,
-    }
-  })
-
   return (
     <div className={`shogi-frame ${flipped ? 'is-flipped' : ''}`}>
       <div
@@ -142,8 +153,9 @@ export function ShogiBoard({
           const isLast = lastMove?.from === index || lastMove?.to === index
           const isCheck = checkIndex === index
           const isTarget = targets.has(index)
-          const rotated =
-            piece && piece.color === (flipped ? 'b' : 'w')
+          const rotated = Boolean(
+            piece && piece.color === (flipped ? 'b' : 'w'),
+          )
 
           return (
             <button
@@ -173,20 +185,7 @@ export function ShogiBoard({
                   : ''
               }${isTarget ? ', có thể đi' : ''}`}
             >
-              {piece && (
-                <span
-                  className={`shogi-piece is-${piece.color} ${
-                    piece.promoted ? 'is-promoted' : ''
-                  } ${rotated ? 'is-rotated' : ''}`}
-                  aria-hidden="true"
-                >
-                  <span className="shogi-piece-face">
-                    <span className="shogi-piece-char">
-                      {pieceSymbol(piece)}
-                    </span>
-                  </span>
-                </span>
-              )}
+              {piece && <ShogiPiece piece={piece} rotated={rotated} />}
               {showFile && (
                 <span className="shogi-coord is-file" aria-hidden="true">
                   {file}
@@ -203,4 +202,4 @@ export function ShogiBoard({
       </div>
     </div>
   )
-}
+})

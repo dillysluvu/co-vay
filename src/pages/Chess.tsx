@@ -25,10 +25,10 @@ import { PlayBoardNav } from '../components/PlayBoardNav'
 import { useUndoShortcut } from '../lib/useUndoShortcut'
 import {
   capturedPieces,
-  chooseChessMove,
   levelLabel,
   type ChessLevel,
 } from '../lib/chessAI'
+import { computeChessMoveAsync } from '../lib/aiClient'
 import type { GameTab } from '../lib/router'
 import {
   playCaptureSound,
@@ -177,29 +177,37 @@ function ChessPlay() {
     ) {
       return
     }
+    let cancelled = false
     setAiThinking(true)
-    const timer = window.setTimeout(() => {
-      const san = chooseChessMove(game, settings.level)
-      if (san) {
-        const next = new Chess(game.fen())
-        const move = next.move(san)
-        setGame(next)
-        setLastMove({ from: move.from as Square, to: move.to as Square })
-        if (move.captured) playCaptureSound()
-        else playStoneSound()
-        if (next.isCheckmate()) {
-          playSuccessSound()
-          setToast({ message: 'Chiếu hết! Ván đấu kết thúc.', type: 'success' })
-        } else if (next.isDraw()) {
-          playSuccessSound()
-          setToast({ message: drawReason(next), type: 'info' })
-        } else if (next.isCheck()) {
-          setToast({ message: 'Bạn đang bị chiếu tướng!', type: 'error' })
+    const fen = game.fen()
+    computeChessMoveAsync(fen, settings.level)
+      .then((san) => {
+        if (cancelled) return
+        if (san) {
+          const next = new Chess(fen)
+          const move = next.move(san)
+          setGame(next)
+          setLastMove({ from: move.from as Square, to: move.to as Square })
+          if (move.captured) playCaptureSound()
+          else playStoneSound()
+          if (next.isCheckmate()) {
+            playSuccessSound()
+            setToast({ message: 'Chiếu hết! Ván đấu kết thúc.', type: 'success' })
+          } else if (next.isDraw()) {
+            playSuccessSound()
+            setToast({ message: drawReason(next), type: 'info' })
+          } else if (next.isCheck()) {
+            setToast({ message: 'Bạn đang bị chiếu tướng!', type: 'error' })
+          }
         }
-      }
+      })
+      .finally(() => {
+        if (!cancelled) setAiThinking(false)
+      })
+    return () => {
+      cancelled = true
       setAiThinking(false)
-    }, 240 + Math.random() * 360)
-    return () => window.clearTimeout(timer)
+    }
   }, [game, turn, aiColor, settings, finished])
 
 

@@ -1,4 +1,4 @@
-# Kỳ Đạo — Năm bàn cờ. Một con đường.
+# Kỳ Đạo — Tĩnh một nước cờ. Sáng cả thế cục.
 
 Web học và chơi năm loại cờ bằng tiếng Việt: **cờ vây, caro, cờ vua, cờ tướng và shogi**. Mỗi bàn cờ có chế độ chơi với máy, hai người cùng thiết bị, bài học tương tác và giao diện riêng.
 

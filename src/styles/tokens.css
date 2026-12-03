@@ -97,7 +97,7 @@
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.22);
   --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.32);
 
-  --header-bg: rgba(15, 23, 42, 0.86);
+  --header-bg: rgba(15, 23, 42, 0.92);
   --scrim: rgba(4, 8, 16, 0.72);
   --grain-opacity: 0.03;
 }
@@ -140,7 +140,7 @@
   --shadow-md: 0 8px 24px rgba(23, 33, 27, 0.08);
   --shadow-lg: 0 20px 50px rgba(23, 33, 27, 0.12);
 
-  --header-bg: rgba(247, 243, 234, 0.88);
+  --header-bg: rgba(247, 243, 234, 0.94);
   --scrim: rgba(23, 33, 27, 0.42);
   --grain-opacity: 0.035;
 }

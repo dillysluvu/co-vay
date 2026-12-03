@@ -645,6 +645,7 @@
   grid-template-columns: repeat(15, 1fr);
   border: 1px solid rgba(74, 52, 32, 0.42);
   background: #e7c68f;
+  contain: layout style paint;
 }
 
 .caro-cell {
@@ -742,6 +743,7 @@
   aspect-ratio: 1;
   grid-template-columns: repeat(8, 1fr);
   border: 1px solid rgba(74, 52, 32, 0.42);
+  contain: layout style paint;
 }
 
 .chess-cell {
@@ -763,7 +765,7 @@
 }
 
 .chess-cell:hover:not(:disabled) {
-  filter: brightness(1.06);
+  box-shadow: inset 0 0 0 999px rgba(255, 255, 255, 0.09);
 }
 
 .chess-cell:focus-visible {
@@ -794,9 +796,8 @@
   position: relative;
   z-index: 1;
   display: grid;
-  width: 86%;
+  width: 88%;
   aspect-ratio: 1;
-  filter: drop-shadow(0 2px 1.5px rgba(42, 28, 12, 0.32));
   place-items: center;
   pointer-events: none;
   user-select: none;
@@ -809,36 +810,52 @@
   height: 100%;
 }
 
+.chess-piece .cp-shadow {
+  fill: rgba(24, 16, 8, 0.28);
+}
+
 .chess-piece .cp-body {
   fill: var(--cp-fill);
   stroke: var(--cp-stroke);
   stroke-linejoin: round;
-  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-width: 1.9;
+}
+
+.chess-piece .cp-shine {
+  fill: none;
+  stroke: var(--cp-shine);
+  stroke-linecap: round;
+  stroke-width: 2;
 }
 
 .chess-piece .cp-detail {
   fill: none;
   stroke: var(--cp-line);
   stroke-linecap: round;
-  stroke-width: 1.5;
-  opacity: 0.85;
+  stroke-width: 1.45;
+  opacity: 0.9;
 }
 
 .chess-piece .cp-eye {
-  fill: var(--cp-line);
+  fill: var(--cp-eye);
   stroke: none;
 }
 
 .chess-piece.is-w {
-  --cp-fill: #fbf4e4;
-  --cp-stroke: #4b3720;
-  --cp-line: #8d7048;
+  --cp-fill: #faf2e1;
+  --cp-stroke: #3c2915;
+  --cp-shine: rgba(255, 255, 255, 0.85);
+  --cp-line: #8c6d42;
+  --cp-eye: #3c2915;
 }
 
 .chess-piece.is-b {
-  --cp-fill: #2c2722;
-  --cp-stroke: #0b0907;
-  --cp-line: #8b8073;
+  --cp-fill: #27221d;
+  --cp-stroke: #0a0807;
+  --cp-shine: rgba(224, 206, 178, 0.28);
+  --cp-line: #b4a28a;
+  --cp-eye: #e5d5bc;
 }
 
 .chess-target {
@@ -981,6 +998,7 @@
       transparent 2px 14px
     ),
     linear-gradient(150deg, #e8c48f, #d6a564);
+  contain: layout style paint;
 }
 
 .xq-lines {
@@ -1224,6 +1242,7 @@
   grid-template-columns: repeat(9, 1fr);
   border: 1px solid rgba(74, 52, 32, 0.42);
   background: #e3bd82;
+  contain: layout style paint;
 }
 
 .shogi-cell {
@@ -1277,45 +1296,77 @@
 .shogi-piece {
   position: relative;
   display: grid;
-  width: 88%;
-  height: 92%;
-  background: linear-gradient(155deg, #c59a5f, #9c6f38 55%, #7f5526);
-  clip-path: polygon(50% 0%, 100% 17%, 93% 100%, 7% 100%, 0% 17%);
-  filter: drop-shadow(0 2px 1.5px rgba(60, 38, 12, 0.4));
+  width: 90%;
+  height: 94%;
   place-items: center;
+  pointer-events: none;
   user-select: none;
 }
 
-.shogi-piece-face {
-  display: grid;
-  width: calc(100% - 3px);
-  height: calc(100% - 3px);
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.55), transparent 48%),
-    repeating-linear-gradient(
-      92deg,
-      rgba(120, 80, 30, 0.05) 0 1px,
-      transparent 1px 5px
-    ),
-    linear-gradient(150deg, #f9e8c4, #e5c08a 68%, #d4a96b);
-  clip-path: polygon(50% 0%, 100% 17%, 93% 100%, 7% 100%, 0% 17%);
-  place-items: center;
+.shogi-piece.is-compact {
+  width: 100%;
+  height: 100%;
 }
 
-.shogi-piece-char {
-  color: #23160a;
+.shogi-piece-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.shogi-piece .sp-shadow {
+  fill: rgba(45, 28, 10, 0.28);
+}
+
+.shogi-piece .sp-bevel {
+  fill: var(--sp-bevel);
+  stroke: var(--sp-stroke);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.shogi-piece .sp-base {
+  fill: var(--sp-base);
+}
+
+.shogi-piece .sp-face {
+  fill: var(--sp-face);
+}
+
+.shogi-piece .sp-sheen {
+  fill: rgba(255, 252, 240, 0.34);
+}
+
+.shogi-piece .sp-promo-ring {
+  fill: none;
+  stroke: rgba(185, 28, 28, 0.36);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+
+.shogi-piece .sp-char {
+  fill: #1c1208;
   font-family: var(--font-serif);
-  font-size: clamp(0.72rem, 2.5vw, 1.38rem);
+  font-size: 30px;
   font-weight: 700;
-  line-height: 1;
-  text-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.45),
-    0 -1px 0 rgba(70, 40, 12, 0.22);
-  transform: translateY(2%);
 }
 
-.shogi-piece.is-promoted .shogi-piece-char {
-  color: #a3221a;
+.shogi-piece.is-b {
+  --sp-face: #f8e6be;
+  --sp-bevel: #cfa05e;
+  --sp-base: #9a6d33;
+  --sp-stroke: #6e481b;
+}
+
+.shogi-piece.is-w {
+  --sp-face: #f1d9a8;
+  --sp-bevel: #c2914f;
+  --sp-base: #8b602a;
+  --sp-stroke: #623e16;
+}
+
+.shogi-piece.is-promoted .sp-char {
+  fill: #b91c1c;
 }
 
 .shogi-piece.is-rotated {
@@ -1460,8 +1511,9 @@
 }
 
 .shogi-hand-button.is-active {
-  filter: drop-shadow(0 0 2px var(--accent-strong))
-    drop-shadow(0 4px 8px rgba(0, 0, 0, 0.24));
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
 .shogi-hand-button:disabled {
@@ -1473,28 +1525,12 @@
   display: grid;
   width: 40px;
   height: 44px;
-  background: linear-gradient(155deg, #c59a5f, #9c6f38 55%, #7f5526);
-  clip-path: polygon(50% 0%, 100% 17%, 93% 100%, 7% 100%, 0% 17%);
-  filter: drop-shadow(0 1px 1px rgba(60, 38, 12, 0.35));
   place-items: center;
 }
 
-.shogi-hand-face {
-  display: grid;
-  width: calc(100% - 3px);
-  height: calc(100% - 3px);
-  background:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.5), transparent 48%),
-    linear-gradient(150deg, #f9e8c4, #e5c08a 68%, #d4a96b);
-  clip-path: polygon(50% 0%, 100% 17%, 93% 100%, 7% 100%, 0% 17%);
-  font-family: var(--font-serif);
-  font-size: 1.02rem;
-  font-weight: 700;
-  line-height: 1;
-  place-items: center;
-  text-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.45),
-    0 -1px 0 rgba(70, 40, 12, 0.2);
+.promotion-symbol.is-shogi {
+  width: 52px;
+  height: 58px;
 }
 
 .shogi-hand-count {

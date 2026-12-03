@@ -76,7 +76,7 @@ export function GameThumb({
   if (kind === 'chess') {
     return (
       <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
-        <rect width="120" height="120" rx="18" fill="#f0d9b5" />
+        <rect width="120" height="120" rx="18" fill="#eedbb8" />
         {Array.from({ length: 16 }, (_, i) => {
           const x = (i % 4) * 30
           const y = Math.floor(i / 4) * 30
@@ -87,32 +87,20 @@ export function GameThumb({
               y={y}
               width="30"
               height="30"
-              fill={(i + Math.floor(i / 4)) % 2 === 0 ? '#f0d9b5' : '#b58863'}
+              fill={(i + Math.floor(i / 4)) % 2 === 0 ? '#eedbb8' : '#b58863'}
             />
           )
         })}
-        <text
-          x="60"
-          y="86"
-          textAnchor="middle"
-          fontSize="62"
-          fill="#141414"
-          fontFamily="serif"
-        >
-          ♞
-        </text>
-        <text
-          x="88"
-          y="112"
-          textAnchor="middle"
-          fontSize="30"
-          fill="#faf6ec"
-          stroke="#7a6852"
-          strokeWidth=".6"
-          fontFamily="serif"
-        >
-          ♔
-        </text>
+        <g transform="translate(26 24) scale(1.12)">
+          <ellipse cx="32" cy="58.5" rx="18" ry="2.8" fill="rgba(26,18,8,0.28)" />
+          <g fill="#26211c" stroke="#0b0907" strokeWidth="2.1" strokeLinejoin="round">
+            <path d="M20.5 47.5c.8-7.4 4.2-12.5 8.2-16.2-2.7.5-5.6 1.6-8.4 3.6-2.4 1.7-5.6 1.2-6.8-1-1-1.8-.6-4.2 1.1-5.8l7.5-7.6c.4-2.8 1.2-5.6 2.8-8.2l3.8 3.5c2.2-1.4 4.9-2.2 7.8-2.2 7.8 0 13.5 6 14 14.8.4 6.7-1.6 13-3.6 19.1z" />
+            <path d="M16.5 47.5h31c1.6 1.4 1.6 3.2 0 4.2h-31c-1.6-1-1.6-2.8 0-4.2z" />
+            <path d="M14 51.7h36l1.8 5H12.2z" />
+          </g>
+          <circle cx="26.5" cy="23.5" r="1.7" fill="#c7b59a" />
+          <path d="M36 17.5c4.6 2.2 6.8 6.8 6.4 13.2" fill="none" stroke="#c7b59a" strokeWidth="1.6" strokeLinecap="round" />
+        </g>
       </svg>
     )
   }
@@ -172,8 +160,8 @@ export function GameThumb({
   }
   return (
     <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
-      <rect width="120" height="120" rx="18" fill="#e9d3a8" />
-      <g stroke="#b08a53" strokeWidth="1">
+      <rect width="120" height="120" rx="18" fill="#e5c38b" />
+      <g stroke="#9b7340" strokeOpacity=".55" strokeWidth="1">
         {[15, 30, 45, 60, 75, 90, 105].map((v) => (
           <g key={v}>
             <path d={`M${v} 8V112`} />
@@ -181,35 +169,20 @@ export function GameThumb({
           </g>
         ))}
       </g>
-      <path d="M28 24h34l6 8-6 24H28l-6-24z" fill="#c99551" stroke="#7a5426" />
-      <text
-        x="45"
-        y="43"
-        textAnchor="middle"
-        fontSize="20"
-        fill="#2b1c0c"
-        fontFamily="serif"
-        fontWeight="700"
-      >
-        王
-      </text>
-      <path
-        d="M62 64h34l6 8-6 24H62l-6-24z"
-        fill="#b47a35"
-        stroke="#6b4720"
-        transform="rotate(180 79 80)"
-      />
-      <text
-        x="79"
-        y="83"
-        textAnchor="middle"
-        fontSize="20"
-        fill="#fdf4e3"
-        fontFamily="serif"
-        fontWeight="700"
-      >
-        玉
-      </text>
+      <g transform="translate(14 14) scale(0.72)">
+        <path d="M32 3.5L55 13.5L59.5 62.5L4.5 62.5L9 13.5Z" fill="#a87639" stroke="#6f481c" strokeWidth="1.6" />
+        <path d="M32 7L51.8 15.8L55.6 59.5L8.4 59.5L12.2 15.8Z" fill="#f7e4bc" />
+        <text x="32" y="46" textAnchor="middle" fontSize="29" fill="#1e1308" fontFamily="serif" fontWeight="700">
+          王
+        </text>
+      </g>
+      <g transform="translate(60 56) scale(0.72)">
+        <path d="M32 3.5L55 13.5L59.5 62.5L4.5 62.5L9 13.5Z" fill="#9c6c32" stroke="#684118" strokeWidth="1.6" />
+        <path d="M32 7L51.8 15.8L55.6 59.5L8.4 59.5L12.2 15.8Z" fill="#f3dbb0" />
+        <text x="32" y="46" textAnchor="middle" fontSize="29" fill="#b91c1c" fontFamily="serif" fontWeight="700">
+          龍
+        </text>
+      </g>
     </svg>
   )
 }

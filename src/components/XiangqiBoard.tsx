@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   XQ_H,
   XQ_NAMES,
@@ -32,7 +32,7 @@ function displayPosition(index: number, flipped: boolean) {
   return flipped ? { x: 8 - x, y: 9 - y } : { x, y }
 }
 
-export function XiangqiBoard({
+export const XiangqiBoard = memo(function XiangqiBoard({
   board,
   sideToMove,
   onMove,
@@ -50,15 +50,21 @@ export function XiangqiBoard({
     setSelected(null)
   }, [board])
 
-  const targets = new Set<number>(
-    selected === null ? [] : legalMovesFrom(board, selected),
+  const targets = useMemo(
+    () =>
+      new Set<number>(selected === null ? [] : legalMovesFrom(board, selected)),
+    [board, selected],
   )
 
-  const checkIndex = isInCheck(board, sideToMove)
-    ? board.findIndex(
-        (piece) => piece?.color === sideToMove && piece.type === 'k',
-      )
-    : -1
+  const checkIndex = useMemo(
+    () =>
+      isInCheck(board, sideToMove)
+        ? board.findIndex(
+            (piece) => piece?.color === sideToMove && piece.type === 'k',
+          )
+        : -1,
+    [board, sideToMove],
+  )
 
   function activate(index: number) {
     if (readOnly || disabled) return
@@ -225,4 +231,4 @@ export function XiangqiBoard({
       </div>
     </div>
   )
-}
+})
