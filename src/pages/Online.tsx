@@ -35,6 +35,7 @@ import {
 } from '../lib/online'
 import type { OnlineGameKind, RoomState } from '../lib/online'
 import { BOARD_GAME_INFO } from '../lib/onlineBoard'
+import { getLastGame, setLastGame } from '../lib/catalog'
 import { BoardOnline } from './BoardOnline'
 import { useOnlineRoom, type OnlineSignal } from '../hooks/useOnlineRoom'
 import { playCaptureSound, playInvalidSound, playStoneSound, playSuccessSound, setSoundEnabled } from '../lib/sound'
@@ -46,11 +47,19 @@ interface Toast {
   type: ToastType
 }
 
-function gameFromHash(): OnlineGameKind {
+function gameFromHash(): OnlineGameKind | null {
   const match = window.location.hash.match(
     /[?&]game=(go|caro|chess|xiangqi|shogi)/,
   )
-  return (match?.[1] as OnlineGameKind | undefined) ?? 'go'
+  return (match?.[1] as OnlineGameKind | undefined) ?? null
+}
+
+const SAMPLE_CODES: Record<OnlineGameKind, string> = {
+  go: 'H7KQ2M9',
+  caro: 'C7KQ2M9',
+  chess: 'V7KQ2M9',
+  xiangqi: 'T7KQ2M9',
+  shogi: 'S7KQ2M9',
 }
 
 const ONLINE_GAME_OPTIONS: Array<{
@@ -94,7 +103,9 @@ export function Online() {
   const [nameDraft, setNameDraft] = useState(() => readString('covy.online.name.v1', ''))
   const [codeDraft, setCodeDraft] = useState('')
   const [size, setSize] = useState<9 | 13 | 19>(9)
-  const [gameKind, setGameKind] = useState<OnlineGameKind>(gameFromHash)
+  const [gameKind, setGameKind] = useState<OnlineGameKind | null>(
+    () => gameFromHash() ?? getLastGame(),
+  )
   const [sound, setSound] = useState(() => readString('covy.sound.v1', 'true') === 'true')
   const [toast, setToast] = useState<Toast | null>(null)
   const [confirmResign, setConfirmResign] = useState(false)
@@ -123,7 +134,10 @@ export function Online() {
   }, [toast])
 
   useEffect(() => {
-    if (!code) setGameKind(gameFromHash())
+    if (!code) {
+      const fromUrl = gameFromHash()
+      if (fromUrl) setGameKind(fromUrl)
+    }
   }, [code, route])
 
   useEffect(() => {
@@ -212,12 +226,17 @@ export function Online() {
 
   function handleCreate(event: React.FormEvent) {
     event.preventDefault()
+    if (!gameKind) {
+      showToast('Hãy chọn một bàn cờ trước khi tạo phòng.', 'error')
+      return
+    }
     const trimmed = nameDraft.trim()
     if (!trimmed) {
       showToast('Nhập tên của bạn.', 'error')
       return
     }
     const createdCode = makeRoomCode(gameKind)
+    setLastGame(gameKind)
     writeString('covy.online.name.v1', trimmed)
     window.localStorage.setItem(`covy.online.host.${createdCode}`, Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2))
     if (gameKind === 'go') {
@@ -232,7 +251,10 @@ export function Online() {
     const trimmed = nameDraft.trim()
     const normalized = normalizeRoomCode(codeDraft)
     if (!normalized) {
-      showToast('Mã phòng không hợp lệ. Ví dụ: H7KQ2M9.', 'error')
+      showToast(
+        `Mã phòng không hợp lệ. Ví dụ: ${gameKind ? SAMPLE_CODES[gameKind] : 'V7KQ2M9'}.`,
+        'error',
+      )
       return
     }
     if (!trimmed) {
@@ -360,10 +382,13 @@ export function Online() {
               <div>
                 <h2>Tạo phòng</h2>
                 <p>
-                  Bạn cầm {gameKind === 'go'
-                    ? 'Đen'
-                    : BOARD_GAME_INFO[gameKind].hostSide}{' '}
-                  và đi trước.
+                  {gameKind
+                    ? `Bạn cầm ${
+                        gameKind === 'go'
+                          ? 'Đen'
+                          : BOARD_GAME_INFO[gameKind].hostSide
+                      } và đi trước.`
+                    : 'Chọn một trong năm bàn cờ để bắt đầu.'}
                 </p>
               </div>
             </div>
@@ -382,7 +407,10 @@ export function Online() {
                       name="online-game"
                       value={option.kind}
                       checked={gameKind === option.kind}
-                      onChange={() => setGameKind(option.kind)}
+                      onChange={() => {
+                        setGameKind(option.kind)
+                        setLastGame(option.kind)
+                      }}
                     />
                     <strong>{option.label}</strong>
                     <small>{option.board}</small>
@@ -422,11 +450,15 @@ export function Online() {
                   ))}
                 </div>
               </fieldset>
-            ) : (
+            ) : gameKind ? (
               <p className="field-hint online-game-note">
                 Bàn {BOARD_GAME_INFO[gameKind].board} ·{' '}
                 {BOARD_GAME_INFO[gameKind].note}. Chủ phòng cầm{' '}
                 {BOARD_GAME_INFO[gameKind].hostSide}.
+              </p>
+            ) : (
+              <p className="field-hint online-game-note">
+                Chưa chọn bàn cờ — hãy chọn một bộ môn ở trên.
               </p>
             )}
             <button type="submit" className="btn btn-primary">
@@ -455,7 +487,7 @@ export function Online() {
                 type="text"
                 value={codeDraft}
                 onChange={(event) => setCodeDraft(event.target.value.toUpperCase())}
-                placeholder="VD: H7KQ2M9"
+                placeholder={`VD: ${gameKind ? SAMPLE_CODES[gameKind] : 'V7KQ2M9'}`}
                 maxLength={12}
               />
             </label>

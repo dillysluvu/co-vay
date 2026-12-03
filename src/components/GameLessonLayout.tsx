@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -6,11 +6,16 @@ import {
   CheckCircle,
   Info,
   Lightbulb,
+  SpeakerHigh,
+  SpeakerSlash,
+  Target,
   WarningCircle,
 } from '@phosphor-icons/react'
 import { LessonQuiz, type QuizData } from './LessonQuiz'
 import { LearnCourseNav } from './LearnCourseNav'
 import type { GameId } from '../lib/catalog'
+import { setSoundEnabled } from '../lib/sound'
+import { usePersistedState } from '../lib/storage'
 
 function gameIdFromPlayHref(href: string): GameId {
   if (href.includes('/caro')) return 'caro'
@@ -49,6 +54,7 @@ interface GameLessonLayoutProps {
   onQuizCorrect?: (lessonId: string) => void
   success: boolean
   successText?: string
+  prompt?: string
   feedback: LessonFeedback
   playHref: string
   children: ReactNode
@@ -65,10 +71,17 @@ export function GameLessonLayout({
   onQuizCorrect,
   success,
   successText,
+  prompt,
   feedback,
   playHref,
   children,
 }: GameLessonLayoutProps) {
+  const [sound, setSound] = usePersistedState('covy.sound.v1', true)
+
+  useEffect(() => {
+    setSoundEnabled(sound)
+  }, [sound])
+
   const index = Math.max(
     0,
     lessons.findIndex((lesson) => lesson.id === activeId),
@@ -223,6 +236,20 @@ export function GameLessonLayout({
                   <button
                     type="button"
                     className="icon-btn"
+                    onClick={() => setSound(!sound)}
+                    aria-pressed={sound}
+                    aria-label={sound ? 'Tắt âm thanh' : 'Bật âm thanh'}
+                    title={sound ? 'Tắt âm thanh' : 'Bật âm thanh'}
+                  >
+                    {sound ? (
+                      <SpeakerHigh size={18} aria-hidden="true" />
+                    ) : (
+                      <SpeakerSlash size={18} aria-hidden="true" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
                     onClick={onReset}
                     aria-label="Thử lại thế cờ ban đầu"
                     title="Thử lại"
@@ -236,8 +263,8 @@ export function GameLessonLayout({
 
               {!success && !feedback && (
                 <div className="lesson-prompt">
-                  <Lightbulb size={19} weight="duotone" aria-hidden="true" />
-                  <p>{lesson.points[0]?.text ?? 'Hãy thử một nước đi trên bàn cờ.'}</p>
+                  <Target size={19} weight="duotone" aria-hidden="true" />
+                  <p>{prompt ?? lesson.points[0]?.text ?? 'Hãy thử một nước đi trên bàn cờ.'}</p>
                 </div>
               )}
 

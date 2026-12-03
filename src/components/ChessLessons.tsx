@@ -4,6 +4,7 @@ import { ChessBoard } from './ChessBoard'
 import { GameLessonLayout, type LessonFeedback } from './GameLessonLayout'
 import { CHESS_LESSONS, type ChessLesson } from '../lib/chessLessons'
 import { useGameProgress } from '../lib/gameProgress'
+import { navigate } from '../lib/router'
 import { playInvalidSound, playStoneSound, playSuccessSound } from '../lib/sound'
 
 export function ChessLessons({ lessonId }: { lessonId?: string }) {
@@ -36,6 +37,7 @@ export function ChessLessons({ lessonId }: { lessonId?: string }) {
     if (!next) return
     setActiveId(id)
     reset(next)
+    navigate(`#/chess/hoc/${id}`)
   }
 
   useEffect(() => {
@@ -103,6 +105,7 @@ export function ChessLessons({ lessonId }: { lessonId?: string }) {
       onQuizCorrect={(id) => complete(id)}
       success={success}
       successText={lesson.objective.success}
+      prompt={lesson.objective.prompt}
       feedback={feedback}
       playHref="#/chess"
     >
@@ -114,7 +117,6 @@ export function ChessLessons({ lessonId }: { lessonId?: string }) {
         orientation="w"
         ariaLabel={`Bàn cờ bài ${lesson.number}: ${lesson.title}`}
       />
-      <p className="game-lesson-prompt">{lesson.objective.prompt}</p>
       {!success && (
         <p className="game-lesson-hint">
           Mẹo: bấm vào quân để xem các nước hợp lệ, rồi bấm vào ô đích. Nút

@@ -15,6 +15,7 @@ import {
   type ShogiPosition,
 } from '../lib/shogi'
 import { useGameProgress } from '../lib/gameProgress'
+import { navigate } from '../lib/router'
 import { playInvalidSound, playStoneSound, playSuccessSound } from '../lib/sound'
 
 function emptyHands(): ShogiHands {
@@ -79,6 +80,7 @@ export function ShogiLessons({ lessonId }: { lessonId?: string }) {
     if (!next) return
     setActiveId(id)
     reset(next)
+    navigate(`#/shogi/hoc/${id}`)
   }
 
   useEffect(() => {
@@ -190,6 +192,7 @@ export function ShogiLessons({ lessonId }: { lessonId?: string }) {
       onQuizCorrect={(id) => complete(id)}
       success={success}
       successText={lesson.objective?.success}
+      prompt={lesson.objective?.prompt}
       feedback={feedback}
       playHref="#/shogi"
     >
@@ -215,12 +218,6 @@ export function ShogiLessons({ lessonId }: { lessonId?: string }) {
         lastMove={lastMove}
         ariaLabel={`Bàn shogi bài ${lesson.number}: ${lesson.title}`}
       />
-      {lesson.objective && lesson.objective.kind !== 'mate' && (
-        <p className="game-lesson-prompt">{lesson.objective.prompt}</p>
-      )}
-      {lesson.objective?.kind === 'mate' && !success && (
-        <p className="game-lesson-prompt">{lesson.objective.prompt}</p>
-      )}
       {lesson.readOnly && (
         <p className="game-lesson-hint">
           Đây là thế cờ chuẩn. Hãy quan sát vị trí tốt, xe, tượng và hai vua

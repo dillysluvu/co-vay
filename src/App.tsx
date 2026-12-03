@@ -2,10 +2,16 @@ import { useEffect, lazy, Suspense } from 'react'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { Home } from './pages/Home'
-import { Learn } from './pages/Learn'
-import { Play } from './pages/Play'
+import { setLastGame } from './lib/catalog'
 import { useRoute } from './lib/router'
 import { useTheme } from './lib/theme'
+
+const Play = lazy(() =>
+  import('./pages/Play').then((module) => ({ default: module.Play })),
+)
+const Learn = lazy(() =>
+  import('./pages/Learn').then((module) => ({ default: module.Learn })),
+)
 
 const LearnHub = lazy(() =>
   import('./pages/LearnHub').then((module) => ({ default: module.LearnHub })),
@@ -66,6 +72,18 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'auto' })
   }, [route.name, lessonId, tab])
 
+  useEffect(() => {
+    if (route.name === 'play' || route.name === 'learn') setLastGame('go')
+    else if (
+      route.name === 'caro' ||
+      route.name === 'chess' ||
+      route.name === 'xiangqi' ||
+      route.name === 'shogi'
+    ) {
+      setLastGame(route.name)
+    }
+  }, [route.name])
+
   return (
     <>
       <a
@@ -88,8 +106,16 @@ export default function App() {
             <LearnHub />
           </Suspense>
         )}
-        {route.name === 'learn' && <Learn lessonId={route.lessonId} />}
-        {route.name === 'play' && <Play />}
+        {route.name === 'learn' && (
+          <Suspense fallback={<LoadingPage label="Đang chuẩn bị bài học cờ vây…" />}>
+            <Learn lessonId={route.lessonId} />
+          </Suspense>
+        )}
+        {route.name === 'play' && (
+          <Suspense fallback={<LoadingPage label="Đang chuẩn bị bàn cờ vây…" />}>
+            <Play />
+          </Suspense>
+        )}
         {route.name === 'online' && (
           <Suspense fallback={<LoadingPage label="Đang kết nối phòng chơi…" />}>
             <Online />

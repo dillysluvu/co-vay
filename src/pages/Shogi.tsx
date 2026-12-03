@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowCounterClockwise,
   ArrowDown,
+  ArrowsDownUp,
   Books,
   CheckCircle,
   Flag,
@@ -17,8 +18,10 @@ import {
   X,
 } from '@phosphor-icons/react'
 import { GameTabs } from '../components/GameTabs'
+import { PlayBoardNav } from '../components/PlayBoardNav'
 import { ShogiBoard } from '../components/ShogiBoard'
 import { ShogiLessons } from '../components/ShogiLessons'
+import { useUndoShortcut } from '../lib/useUndoShortcut'
 import type { GameTab } from '../lib/router'
 import {
   SHOGI_BASE_NAMES,
@@ -155,6 +158,7 @@ function ShogiPlay() {
   const [aiThinking, setAiThinking] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const [confirmResign, setConfirmResign] = useState(false)
+  const [manualFlip, setManualFlip] = useState(false)
   const [sound, setSound] = usePersistedState('covy.sound.v1', true)
   const newGameDialogRef = useRef<HTMLDialogElement | null>(null)
 
@@ -313,6 +317,8 @@ function ShogiPlay() {
     showToast('Đã hoàn tác nước đi.', 'info')
   }
 
+  useUndoShortcut(handleUndo)
+
   function handleResign() {
     if (finished) return
     setResignedBy(settings.opponent === 'ai' ? settings.playerColor : turn)
@@ -341,6 +347,7 @@ function ShogiPlay() {
     setPromotion(null)
     setAiThinking(false)
     setConfirmResign(false)
+    setManualFlip(false)
     setToast(null)
     closeNewGame()
   }
@@ -447,8 +454,13 @@ function ShogiPlay() {
     )
   }
 
+  const baseFlipped =
+    settings.opponent === 'ai' && settings.playerColor === 'w'
+  const flipped = baseFlipped !== manualFlip
+
   return (
     <div className="play-page">
+      <PlayBoardNav active="shogi" />
       <div className="container play-hero">
         <div>
           <span className="eyebrow">Shogi · 9×9</span>
@@ -515,6 +527,16 @@ function ShogiPlay() {
               <button
                 type="button"
                 className="icon-btn"
+                onClick={() => setManualFlip((value) => !value)}
+                aria-pressed={manualFlip}
+                aria-label="Xoay bàn cờ"
+                title="Xoay bàn cờ"
+              >
+                <ArrowsDownUp size={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
                 onClick={() => setSound(!sound)}
                 aria-pressed={sound}
                 aria-label={sound ? 'Tắt âm thanh' : 'Bật âm thanh'}
@@ -535,9 +557,7 @@ function ShogiPlay() {
             onDrop={handleDrop}
             dropType={dropType}
             disabled={!canAct}
-            flipped={
-              settings.opponent === 'ai' && settings.playerColor === 'w'
-            }
+            flipped={flipped}
             lastMove={lastMove}
           />
 

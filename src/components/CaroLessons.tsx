@@ -16,6 +16,7 @@ import {
 } from '../lib/caro'
 import { CARO_LESSONS, type CaroLesson } from '../lib/caroLessons'
 import { useGameProgress } from '../lib/gameProgress'
+import { navigate } from '../lib/router'
 import { playInvalidSound, playSuccessSound } from '../lib/sound'
 
 function setupBoard(lesson: CaroLesson): Board {
@@ -60,6 +61,7 @@ export function CaroLessons({ lessonId }: { lessonId?: string }) {
     if (!next) return
     setActiveId(id)
     reset(next)
+    navigate(`#/caro/hoc/${id}`)
   }
 
   useEffect(() => {
@@ -131,6 +133,7 @@ export function CaroLessons({ lessonId }: { lessonId?: string }) {
       onQuizCorrect={(id) => complete(id)}
       success={success}
       successText={lesson.objective.success}
+      prompt={lesson.objective.prompt}
       feedback={feedback}
       playHref="#/caro"
     >
@@ -142,7 +145,6 @@ export function CaroLessons({ lessonId }: { lessonId?: string }) {
         disabled={success}
         ariaLabel={`Bàn cờ bài ${lesson.number}: ${lesson.title}`}
       />
-      <p className="game-lesson-prompt">{lesson.objective.prompt}</p>
       {lesson.objective.kind === 'win' && !success && (
         <p className="game-lesson-hint">
           Gợi ý: đếm bốn quân đen từ trái sang phải rồi tìm ô trống ở một trong

@@ -10,6 +10,7 @@ import {
   type XqBoard,
 } from '../lib/xiangqi'
 import { useGameProgress } from '../lib/gameProgress'
+import { navigate } from '../lib/router'
 import { playInvalidSound, playStoneSound, playSuccessSound } from '../lib/sound'
 
 function setupBoard(lesson: XiangqiLesson): XqBoard {
@@ -53,6 +54,7 @@ export function XiangqiLessons({ lessonId }: { lessonId?: string }) {
     if (!next) return
     setActiveId(id)
     reset(next)
+    navigate(`#/xiangqi/hoc/${id}`)
   }
 
   useEffect(() => {
@@ -112,6 +114,7 @@ export function XiangqiLessons({ lessonId }: { lessonId?: string }) {
       onQuizCorrect={(id) => complete(id)}
       success={success}
       successText={lesson.objective?.success}
+      prompt={lesson.objective?.prompt}
       feedback={feedback}
       playHref="#/xiangqi"
     >
@@ -124,9 +127,6 @@ export function XiangqiLessons({ lessonId }: { lessonId?: string }) {
         lastMove={lastMove}
         ariaLabel={`Bàn cờ bài ${lesson.number}: ${lesson.title}`}
       />
-      {lesson.objective && (
-        <p className="game-lesson-prompt">{lesson.objective.prompt}</p>
-      )}
       {lesson.readOnly && (
         <p className="game-lesson-hint">
           Đây là thế cờ chuẩn. Hãy quan sát vị trí hai tướng, cung tướng và

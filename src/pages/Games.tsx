@@ -38,7 +38,7 @@ const STARTER_PICKS = [
     pick: 'Cờ vây · Shogi',
     reason:
       'Cờ vây cân đo lãnh thổ toàn bàn; Shogi cho phép thả lại quân đã bắt.',
-    href: '#/choi',
+    href: '#/co-vay',
     learnHref: '#/shogi',
   },
 ]

@@ -18,6 +18,8 @@ import {
 import { CaroBoard } from '../components/CaroBoard'
 import { CaroLessons } from '../components/CaroLessons'
 import { GameTabs } from '../components/GameTabs'
+import { PlayBoardNav } from '../components/PlayBoardNav'
+import { useUndoShortcut } from '../lib/useUndoShortcut'
 import {
   BLACK,
   WHITE,
@@ -251,6 +253,8 @@ function CaroPlay() {
     showToast('Đã hoàn tác nước đi.', 'info')
   }
 
+  useUndoShortcut(handleUndo)
+
   function handleResign() {
     if (finished) return
     if (settings.opponent === 'ai') {
@@ -329,6 +333,7 @@ function CaroPlay() {
 
   return (
     <div className="play-page">
+      <PlayBoardNav active="caro" />
       <div className="container play-hero">
         <div>
           <span className="eyebrow">Caro · 15×15</span>

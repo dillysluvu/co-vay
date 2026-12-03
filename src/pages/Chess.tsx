@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
 import {
   ArrowCounterClockwise,
+  ArrowsDownUp,
   Books,
   CheckCircle,
   Flag,
@@ -20,6 +21,8 @@ import { ChessBoard } from '../components/ChessBoard'
 import { ChessPiece } from '../components/ChessPiece'
 import { ChessLessons } from '../components/ChessLessons'
 import { GameTabs } from '../components/GameTabs'
+import { PlayBoardNav } from '../components/PlayBoardNav'
+import { useUndoShortcut } from '../lib/useUndoShortcut'
 import {
   capturedPieces,
   chooseChessMove,
@@ -135,6 +138,7 @@ function ChessPlay() {
   } | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const [confirmResign, setConfirmResign] = useState(false)
+  const [manualFlip, setManualFlip] = useState(false)
   const [sound, setSound] = usePersistedState('covy.sound.v1', true)
   const newGameDialogRef = useRef<HTMLDialogElement | null>(null)
 
@@ -275,6 +279,8 @@ function ChessPlay() {
     showToast('Đã hoàn tác nước đi.', 'info')
   }
 
+  useUndoShortcut(handleUndo)
+
   function handleResign() {
     if (finished) return
     setResignedBy(settings.opponent === 'ai' ? settings.playerColor : turn)
@@ -300,6 +306,7 @@ function ChessPlay() {
     setResignedBy(null)
     setPendingPromotion(null)
     setConfirmResign(false)
+    setManualFlip(false)
     setToast(null)
     closeNewGame()
   }
@@ -353,8 +360,13 @@ function ChessPlay() {
 
   const tip = TIPS[moveHistory.length % TIPS.length]
 
+  const baseFlipped =
+    settings.opponent === 'ai' && settings.playerColor === 'b'
+  const orientation: Color = baseFlipped !== manualFlip ? 'b' : 'w'
+
   return (
     <div className="play-page">
+      <PlayBoardNav active="chess" />
       <div className="container play-hero">
         <div>
           <span className="eyebrow">Cờ vua · 8×8</span>
@@ -417,6 +429,16 @@ function ChessPlay() {
               <button
                 type="button"
                 className="icon-btn"
+                onClick={() => setManualFlip((value) => !value)}
+                aria-pressed={manualFlip}
+                aria-label="Xoay bàn cờ"
+                title="Xoay bàn cờ"
+              >
+                <ArrowsDownUp size={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
                 onClick={() => setSound(!sound)}
                 aria-pressed={sound}
                 aria-label={sound ? 'Tắt âm thanh' : 'Bật âm thanh'}
@@ -436,9 +458,7 @@ function ChessPlay() {
               game={game}
               onMove={handleMove}
               disabled={finished || aiThinking || !isPlayerTurn}
-              orientation={
-                settings.opponent === 'ai' ? settings.playerColor : 'w'
-              }
+              orientation={orientation}
               lastMove={lastMove}
             />
             <div className="chess-captured">

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowCounterClockwise,
+  ArrowsDownUp,
   Books,
   CheckCircle,
   Flag,
@@ -16,8 +17,10 @@ import {
   X,
 } from '@phosphor-icons/react'
 import { GameTabs } from '../components/GameTabs'
+import { PlayBoardNav } from '../components/PlayBoardNav'
 import { XiangqiBoard } from '../components/XiangqiBoard'
 import { XiangqiLessons } from '../components/XiangqiLessons'
+import { useUndoShortcut } from '../lib/useUndoShortcut'
 import type { GameTab } from '../lib/router'
 import {
   applyMove,
@@ -141,6 +144,7 @@ function XiangqiPlay() {
   const [aiThinking, setAiThinking] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const [confirmResign, setConfirmResign] = useState(false)
+  const [manualFlip, setManualFlip] = useState(false)
   const [sound, setSound] = usePersistedState('covy.sound.v1', true)
   const newGameDialogRef = useRef<HTMLDialogElement | null>(null)
 
@@ -254,6 +258,8 @@ function XiangqiPlay() {
     showToast('Đã hoàn tác nước đi.', 'info')
   }
 
+  useUndoShortcut(handleUndo)
+
   function handleResign() {
     if (finished) return
     setResignedBy(settings.opponent === 'ai' ? settings.playerColor : turn)
@@ -278,6 +284,7 @@ function XiangqiPlay() {
     setResignedBy(null)
     setAiThinking(false)
     setConfirmResign(false)
+    setManualFlip(false)
     setToast(null)
     closeNewGame()
   }
@@ -326,8 +333,13 @@ function XiangqiPlay() {
 
   const tip = TIPS[history.length % TIPS.length]
 
+  const baseFlipped =
+    settings.opponent === 'ai' && settings.playerColor === 'b'
+  const flipped = baseFlipped !== manualFlip
+
   return (
     <div className="play-page">
+      <PlayBoardNav active="xiangqi" />
       <div className="container play-hero">
         <div>
           <span className="eyebrow">Cờ tướng · 9×10</span>
@@ -388,6 +400,16 @@ function XiangqiPlay() {
               <button
                 type="button"
                 className="icon-btn"
+                onClick={() => setManualFlip((value) => !value)}
+                aria-pressed={manualFlip}
+                aria-label="Xoay bàn cờ"
+                title="Xoay bàn cờ"
+              >
+                <ArrowsDownUp size={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
                 onClick={() => setSound(!sound)}
                 aria-pressed={sound}
                 aria-label={sound ? 'Tắt âm thanh' : 'Bật âm thanh'}
@@ -407,9 +429,7 @@ function XiangqiPlay() {
             sideToMove={turn}
             onMove={handleMove}
             disabled={finished || aiThinking || !isPlayerTurn}
-            flipped={
-              settings.opponent === 'ai' && settings.playerColor === 'b'
-            }
+            flipped={flipped}
             lastMove={lastMove}
           />
 

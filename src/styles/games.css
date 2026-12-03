@@ -2612,8 +2612,54 @@
   opacity: 0.85;
 }
 
-.learn-course-nav + .learn-hero {
-  padding-top: clamp(22px, 3.5vw, 36px);
+.play-page > .learn-course-nav:first-child {
+  padding-top: 20px;
+}
+
+.learn-course-nav + .learn-hero,
+.play-page .learn-course-nav + .play-hero {
+  padding-top: clamp(20px, 3.2vw, 34px);
+}
+
+.kd-resume-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  max-width: 430px;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.kd-resume-label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.kd-resume-label strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.kd-resume-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.kd-resume-links a {
+  color: var(--jade);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.kd-resume-links a:hover {
+  color: var(--accent-strong);
 }
 
 .learn-back-link {

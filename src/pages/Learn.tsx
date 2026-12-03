@@ -272,8 +272,8 @@ export function Learn({ lessonId }: LearnProps) {
     <div className="game-page">
       <GameTabs
         active="hoc"
-        playHref="#/choi"
-        learnHref="#/hoc/ban-co"
+        playHref="#/co-vay"
+        learnHref="#/co-vay/hoc"
         learnLabel="Học luật cờ vây"
       />
       <div className="learn-page">
@@ -321,7 +321,7 @@ export function Learn({ lessonId }: LearnProps) {
               return (
                 <li key={item.id}>
                   <a
-                    href={`#/hoc/${item.id}`}
+                    href={`#/co-vay/hoc/${item.id}`}
                     className={`lesson-rail-link ${active ? 'is-active' : ''} ${
                       done ? 'is-done' : ''
                     }`}
@@ -348,7 +348,7 @@ export function Learn({ lessonId }: LearnProps) {
             })}
           </ol>
           <div className="lesson-rail-foot">
-            <a href="#/choi" className="text-link">
+            <a href="#/co-vay" className="text-link">
               Chơi một ván
               <ArrowRight size={14} aria-hidden="true" />
             </a>
@@ -488,7 +488,7 @@ export function Learn({ lessonId }: LearnProps) {
 
           <footer className="lesson-footer">
             {previous ? (
-              <a className="btn btn-ghost" href={`#/hoc/${previous.id}`}>
+              <a className="btn btn-ghost" href={`#/co-vay/hoc/${previous.id}`}>
                 <ArrowLeft size={17} aria-hidden="true" />
                 Bài trước
               </a>
@@ -508,7 +508,7 @@ export function Learn({ lessonId }: LearnProps) {
               {next ? (
                 <a
                   className={`btn ${success || completed ? 'btn-primary' : 'btn-secondary'}`}
-                  href={`#/hoc/${next.id}`}
+                  href={`#/co-vay/hoc/${next.id}`}
                 >
                   {lesson.nextLabel ?? 'Bài tiếp theo'}
                   <ArrowRight size={17} aria-hidden="true" />
@@ -516,7 +516,7 @@ export function Learn({ lessonId }: LearnProps) {
               ) : (
                 <a
                   className={`btn ${success || completed ? 'btn-primary' : 'btn-secondary'}`}
-                  href="#/choi"
+                  href="#/co-vay"
                 >
                   {lesson.nextLabel ?? 'Chơi ván đầu tiên'}
                   <ArrowRight size={17} aria-hidden="true" />

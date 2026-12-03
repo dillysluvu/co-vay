@@ -14,6 +14,7 @@ import { XIANGQI_LESSONS } from './xiangqiLessons'
 import { SHOGI_LESSONS } from './shogiLessons'
 import { getCompletedLessons } from './progress'
 import { getGameCompleted } from './gameProgress'
+import { readString, writeString } from './storage'
 
 export type GameId = 'go' | 'caro' | 'chess' | 'xiangqi' | 'shogi'
 export type GameCategory = 'territory' | 'checkmate'
@@ -66,7 +67,7 @@ function mapLessons(
     title: item.title,
     duration: item.duration,
     summary: item.summary,
-    href: game === 'go' ? `#/hoc/${item.id}` : `#/${game}/hoc/${item.id}`,
+    href: `#/${game === 'go' ? 'co-vay' : game}/hoc/${item.id}`,
   }))
 }
 
@@ -82,8 +83,8 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     category: 'territory',
     accent: 'jade',
     icon: Circle,
-    playHref: '#/choi',
-    learnHref: '#/hoc/ban-co',
+    playHref: '#/co-vay',
+    learnHref: '#/co-vay/hoc',
     onlineHref: '#/online?game=go',
     board: '9×9 · 13×13 · 19×19',
     pieces: 'Quân đen & trắng',
@@ -247,6 +248,18 @@ function readAllProgress(): AllProgressState {
     percent:
       TOTAL_LESSONS > 0 ? Math.round((totalDone / TOTAL_LESSONS) * 100) : 0,
   }
+}
+
+const LAST_GAME_KEY = 'covy.lastGame.v1'
+const VALID_GAMES = new Set<GameId>(['go', 'caro', 'chess', 'xiangqi', 'shogi'])
+
+export function getLastGame(): GameId | null {
+  const value = readString(LAST_GAME_KEY, '')
+  return VALID_GAMES.has(value as GameId) ? (value as GameId) : null
+}
+
+export function setLastGame(id: GameId): void {
+  writeString(LAST_GAME_KEY, id)
 }
 
 export function useAllProgress(): AllProgressState {

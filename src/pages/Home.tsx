@@ -11,7 +11,13 @@ import {
   UsersThree,
 } from '@phosphor-icons/react'
 import { GameThumb } from '../components/GameThumb'
-import { GAME_CATALOG, useAllProgress, type GameId } from '../lib/catalog'
+import {
+  GAME_BY_ID,
+  GAME_CATALOG,
+  getLastGame,
+  useAllProgress,
+  type GameId,
+} from '../lib/catalog'
 
 const features = [
   {
@@ -47,6 +53,8 @@ type PathTab = 'all' | GameId
 export function Home() {
   const [pathTab, setPathTab] = useState<PathTab>('all')
   const all = useAllProgress()
+  const lastGameId = getLastGame()
+  const lastGame = lastGameId ? GAME_BY_ID[lastGameId] : null
   const activeCourse =
     pathTab === 'all'
       ? null
@@ -127,6 +135,19 @@ export function Home() {
                 <span style={{ width: `${all.percent}%` }} />
               </div>
             </div>
+
+            {lastGame && (
+              <div className="kd-resume-bar" aria-label="Tiếp tục gần đây">
+                <span className="kd-resume-label">
+                  Gần đây: <strong>{lastGame.name}</strong>
+                </span>
+                <div className="kd-resume-links">
+                  <a href={lastGame.playHref}>Chơi tiếp</a>
+                  <a href={all.byGame[lastGame.id].nextHref}>Học tiếp</a>
+                  <a href={lastGame.onlineHref}>Online</a>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="hero-visual">

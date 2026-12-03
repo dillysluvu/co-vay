@@ -18,6 +18,7 @@ import {
 } from '@phosphor-icons/react'
 import { Board } from '../components/Board'
 import { GameTabs } from '../components/GameTabs'
+import { PlayBoardNav } from '../components/PlayBoardNav'
 import {
   AI_LEVELS,
   aiLevelDescription,
@@ -439,6 +440,7 @@ export function Play() {
 
   return (
     <div className="play-page">
+      <PlayBoardNav active="go" />
       <div className="container play-hero">
         <div>
           <span className="eyebrow">Cờ vây · 9×9 · 13×13 · 19×19</span>
@@ -449,7 +451,7 @@ export function Play() {
           </p>
         </div>
         <div className="play-hero-actions">
-          <a className="btn btn-secondary" href="#/hoc/ban-co">
+          <a className="btn btn-secondary" href="#/co-vay/hoc">
             <Books size={18} aria-hidden="true" />
             Học luật
           </a>
@@ -464,7 +466,7 @@ export function Play() {
         </div>
       </div>
 
-      <GameTabs active="choi" playHref="#/choi" learnHref="#/hoc/ban-co" />
+      <GameTabs active="choi" playHref="#/co-vay" learnHref="#/co-vay/hoc" />
 
       <div className="container play-layout">
         <section className="play-board-panel" aria-label="Bàn cờ ván đấu">
@@ -837,7 +839,7 @@ export function Play() {
             <Lightbulb size={19} weight="duotone" aria-hidden="true" />
             <p>
               <strong>Mẹo:</strong> {tip}{' '}
-              <a href="#/hoc/khi">Ôn về khí</a>
+              <a href="#/co-vay/hoc/khi">Ôn về khí</a>
             </p>
           </div>
         </aside>
