@@ -14,7 +14,7 @@ export function Footer() {
             </span>
           </a>
           <p>
-            Cờ vây, caro, cờ vua, cờ tướng và shogi — một không gian yên tĩnh
+            Chín bộ môn cờ kinh điển &amp; dân gian — một không gian yên tĩnh
             để học luật, rèn tư duy và chơi cùng bạn bè.
           </p>
         </div>
@@ -34,7 +34,7 @@ export function Footer() {
           <h2>Khám phá</h2>
           <ul>
             <li>
-              <a href="#/tro-choi">So sánh năm bàn cờ</a>
+              <a href="#/tro-choi">So sánh {GAME_CATALOG.length} bàn cờ</a>
             </li>
             <li>
               <a href="#/hoc">Học viện Kỳ Đạo</a>
@@ -49,7 +49,7 @@ export function Footer() {
       <div className="container footer-bottom">
         <p>© 2026 Kỳ Đạo. Một dự án học tập nhỏ, không quảng cáo.</p>
         <p className="footer-note">
-          5 bàn cờ · 4.000 năm · vô hạn cách nghĩ
+          {GAME_CATALOG.length} bàn cờ · 4.000 năm · vô hạn cách nghĩ
         </p>
       </div>
     </footer>

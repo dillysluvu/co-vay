@@ -62,9 +62,9 @@ export function Games() {
               Chọn bàn cờ hợp nhịp của bạn.
             </h1>
             <p className="hero-lead">
-              So sánh kích thước, luật thắng và nét riêng của cả năm bộ môn.
-              Mỗi bàn cờ đều có sẵn chế độ đấu AI ba mức độ, bài học tương tác
-              và phòng chơi online bằng mã phòng.
+              So sánh kích thước, luật thắng và nét riêng của cả {GAME_CATALOG.length} bộ môn.
+              Mỗi bàn cờ đều có sẵn chế độ đấu AI ba mức độ và lộ trình bài học
+              tương tác riêng.
             </p>
             <div className="hero-actions">
               <button
@@ -77,7 +77,7 @@ export function Games() {
                 }
               >
                 <GameController size={19} aria-hidden="true" />
-                Xem năm bàn cờ
+                Xem {GAME_CATALOG.length} bàn cờ
               </button>
               <a className="btn btn-secondary btn-lg" href="#/hoc">
                 <Books size={19} aria-hidden="true" />
@@ -156,7 +156,8 @@ export function Games() {
               className={`path-tab ${filter === 'territory' ? 'is-active' : ''}`}
               onClick={() => setFilter('territory')}
             >
-              Đặt quân &amp; Lãnh thổ (2)
+              Đặt quân &amp; Lãnh thổ (
+              {GAME_CATALOG.filter((g) => g.category === 'territory').length})
             </button>
             <button
               type="button"
@@ -165,7 +166,8 @@ export function Games() {
               className={`path-tab ${filter === 'checkmate' ? 'is-active' : ''}`}
               onClick={() => setFilter('checkmate')}
             >
-              Chiếu hết &amp; Trận địa (3)
+              Chiếu hết &amp; Trận địa (
+              {GAME_CATALOG.filter((g) => g.category === 'checkmate').length})
             </button>
           </div>
 
@@ -230,12 +232,14 @@ export function Games() {
                         <Books size={16} aria-hidden="true" />
                         Học luật
                       </a>
-                      <a
-                        className="btn btn-ghost btn-sm"
-                        href={game.onlineHref}
-                      >
-                        Online
-                      </a>
+                      {game.onlineHref && (
+                        <a
+                          className="btn btn-ghost btn-sm"
+                          href={game.onlineHref}
+                        >
+                          Online
+                        </a>
+                      )}
                     </div>
                   </div>
                 </article>
@@ -249,7 +253,9 @@ export function Games() {
         <div className="container">
           <div className="section-heading">
             <span className="eyebrow">So sánh nhanh</span>
-            <h2 id="compare-title">Năm luật chơi, năm nhịp suy nghĩ.</h2>
+            <h2 id="compare-title">
+              {GAME_CATALOG.length} luật chơi, {GAME_CATALOG.length} nhịp suy nghĩ.
+            </h2>
           </div>
           <div className="compare-wrap">
             <table className="compare-table">

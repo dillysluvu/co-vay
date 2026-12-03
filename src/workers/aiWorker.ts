@@ -1,8 +1,33 @@
 import { Chess, type PieceSymbol, type Square } from 'chess.js'
 import { chooseAIMove, type AILevel, type AIMove } from '../lib/ai'
 import { chooseCaroMove, type CaroLevel, type Player as CaroPlayer } from '../lib/caro'
+import {
+  allLegalMoves as allCheckersMoves,
+  chooseCheckersMove,
+  type CheckersBoard,
+  type CheckersColor,
+  type CheckersLevel,
+  type CheckersMove,
+} from '../lib/checkers'
 import { chooseChessMove, type ChessLevel } from '../lib/chessAI'
+import { chooseCoUpMove, type CoUpBoard, type CoUpMove } from '../lib/coup'
 import type { GameState } from '../lib/go'
+import {
+  chooseJanggiMove,
+  legalJanggiMovesFrom,
+  type JgBoard,
+  type JgColor,
+  type JgLevel,
+  type JgMove,
+  type JgPieceType,
+} from '../lib/janggi'
+import {
+  chooseOthelloMove,
+  flippedIndices,
+  type OthelloBoard,
+  type OthelloLevel,
+  type OthelloPlayer,
+} from '../lib/othello'
 import { chooseShogiMove, type ShogiLevel, type ShogiMove, type ShogiPosition } from '../lib/shogi'
 import {
   chooseXiangqiMove,
@@ -20,10 +45,23 @@ export type AIWorkerPayload =
   | { game: 'chess'; fen: string; level: ChessLevel }
   | { game: 'xiangqi'; board: XqBoard; aiColor: XqColor; level: XqLevel }
   | { game: 'shogi'; position: ShogiPosition; level: ShogiLevel }
+  | { game: 'othello'; board: OthelloBoard; aiColor: OthelloPlayer; level: OthelloLevel }
+  | { game: 'checkers'; board: CheckersBoard; aiColor: CheckersColor; level: CheckersLevel }
+  | { game: 'coup'; board: CoUpBoard; aiColor: XqColor; level: XqLevel }
+  | { game: 'janggi'; board: JgBoard; aiColor: JgColor; level: JgLevel }
 
 export type AIWorkerRequest = AIWorkerPayload & { id: number }
 
-export type AIWorkerResult = AIMove | number | string | XqMove | ShogiMove | null
+export type AIWorkerResult =
+  | AIMove
+  | number
+  | string
+  | XqMove
+  | ShogiMove
+  | CheckersMove
+  | CoUpMove
+  | JgMove
+  | null
 
 export interface AIWorkerResponse {
   id: number
@@ -42,6 +80,9 @@ interface KydaoWasmExports {
     level: number,
     seed: number,
   ) => number
+  othello_best_move: (side: number, level: number, seed: number) => number
+  checkers_best_move: (side: number, level: number, seed: number) => number
+  janggi_best_move: (side: number, level: number, seed: number) => number
 }
 
 let wasmPromise: Promise<KydaoWasmExports | null> | null = null
@@ -63,9 +104,11 @@ function loadWasm(): Promise<KydaoWasmExports | null> {
   return wasmPromise
 }
 
-function levelCode(level: 'beginner' | 'casual' | 'intermediate'): number {
-  if (level === 'beginner') return 0
-  if (level === 'intermediate') return 2
+function levelCode(
+  level: 'beginner' | 'casual' | 'intermediate' | 'easy' | 'medium' | 'hard',
+): number {
+  if (level === 'beginner' || level === 'easy') return 0
+  if (level === 'intermediate' || level === 'hard') return 2
   return 1
 }
 
@@ -74,6 +117,16 @@ function randomSeed(): number {
 }
 
 const XQ_CODE: Record<XqPieceType, number> = {
+  k: 1,
+  a: 2,
+  e: 3,
+  h: 4,
+  r: 5,
+  c: 6,
+  p: 7,
+}
+
+const JG_CODE: Record<JgPieceType, number> = {
   k: 1,
   a: 2,
   e: 3,
@@ -210,6 +263,88 @@ function runWasmChess(
   }
 }
 
+function runWasmOthello(
+  wasm: KydaoWasmExports,
+  board: OthelloBoard,
+  aiColor: OthelloPlayer,
+  level: OthelloLevel,
+): number | null {
+  if (typeof wasm.othello_best_move !== 'function') return null
+  const mem = new Int8Array(wasm.memory.buffer, wasm.io_ptr(), 64)
+  mem.set(board.subarray(0, 64))
+  const idx = wasm.othello_best_move(aiColor, levelCode(level), randomSeed())
+  if (idx >= 0 && idx < 64 && flippedIndices(board, idx, aiColor).length > 0) {
+    return idx
+  }
+  return null
+}
+
+function runWasmCheckers(
+  wasm: KydaoWasmExports,
+  board: CheckersBoard,
+  aiColor: CheckersColor,
+  level: CheckersLevel,
+): CheckersMove | null {
+  if (typeof wasm.checkers_best_move !== 'function') return null
+  const mem = new Int8Array(wasm.memory.buffer, wasm.io_ptr(), 64)
+  for (let i = 0; i < 64; i += 1) {
+    const p = board[i]
+    if (!p) mem[i] = 0
+    else {
+      const mag = p.king ? 2 : 1
+      mem[i] = p.color === 'r' ? mag : -mag
+    }
+  }
+  const pathLen = wasm.checkers_best_move(
+    aiColor === 'r' ? 1 : -1,
+    levelCode(level),
+    randomSeed(),
+  )
+  if (pathLen < 2 || pathLen > 12) return null
+  const outBuf = new Uint8Array(wasm.memory.buffer, wasm.io_ptr() + 64, pathLen)
+  const path = Array.from(outBuf)
+  const legal = allCheckersMoves(board, aiColor)
+  const exact = legal.find(
+    (mv) =>
+      mv.path.length === path.length &&
+      mv.path.every((sq, idx) => sq === path[idx]),
+  )
+  return exact ?? null
+}
+
+function runWasmJanggi(
+  wasm: KydaoWasmExports,
+  board: JgBoard,
+  aiColor: JgColor,
+  level: JgLevel,
+): JgMove | null {
+  if (typeof wasm.janggi_best_move !== 'function') return null
+  const mem = new Int8Array(wasm.memory.buffer, wasm.io_ptr(), 90)
+  for (let i = 0; i < 90; i += 1) {
+    const piece = board[i]
+    if (!piece) mem[i] = 0
+    else mem[i] = piece.color === 'c' ? JG_CODE[piece.type] : -JG_CODE[piece.type]
+  }
+  const encoded = wasm.janggi_best_move(
+    aiColor === 'c' ? 1 : -1,
+    levelCode(level),
+    randomSeed(),
+  )
+  if (encoded < 0) return null
+  const from = (encoded >> 8) & 0xff
+  const to = encoded & 0xff
+  const piece = from < 90 ? board[from] : null
+  if (
+    piece &&
+    piece.color === aiColor &&
+    to < 90 &&
+    legalJanggiMovesFrom(board, from).includes(to)
+  ) {
+    return { from, to, piece, captured: board[to] ?? null }
+  }
+  return null
+}
+
 globalThis.addEventListener('message', async (event: MessageEvent<AIWorkerRequest>) => {
   const req = event.data
   let result: AIWorkerResult = null
@@ -233,6 +368,23 @@ globalThis.addEventListener('message', async (event: MessageEvent<AIWorkerReques
       chooseXiangqiMove(req.board, req.aiColor, req.level)
   } else if (req.game === 'shogi') {
     result = chooseShogiMove(req.position, req.level)
+  } else if (req.game === 'othello') {
+    const wasm = await loadWasm()
+    result =
+      (wasm ? runWasmOthello(wasm, req.board, req.aiColor, req.level) : null) ??
+      chooseOthelloMove(req.board, req.aiColor, req.level)
+  } else if (req.game === 'checkers') {
+    const wasm = await loadWasm()
+    result =
+      (wasm ? runWasmCheckers(wasm, req.board, req.aiColor, req.level) : null) ??
+      chooseCheckersMove(req.board, req.aiColor, req.level)
+  } else if (req.game === 'coup') {
+    result = chooseCoUpMove(req.board, req.aiColor, req.level)
+  } else if (req.game === 'janggi') {
+    const wasm = await loadWasm()
+    result =
+      (wasm ? runWasmJanggi(wasm, req.board, req.aiColor, req.level) : null) ??
+      chooseJanggiMove(req.board, req.aiColor, req.level)
   }
 
   const response: AIWorkerResponse = { id: req.id, result }

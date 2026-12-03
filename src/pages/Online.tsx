@@ -103,9 +103,21 @@ export function Online() {
   const [nameDraft, setNameDraft] = useState(() => readString('covy.online.name.v1', ''))
   const [codeDraft, setCodeDraft] = useState('')
   const [size, setSize] = useState<9 | 13 | 19>(9)
-  const [gameKind, setGameKind] = useState<OnlineGameKind | null>(
-    () => gameFromHash() ?? getLastGame(),
-  )
+  const [gameKind, setGameKind] = useState<OnlineGameKind | null>(() => {
+    const fromHash = gameFromHash()
+    if (fromHash) return fromHash
+    const last = getLastGame()
+    if (
+      last === 'go' ||
+      last === 'caro' ||
+      last === 'chess' ||
+      last === 'xiangqi' ||
+      last === 'shogi'
+    ) {
+      return last
+    }
+    return null
+  })
   const [sound, setSound] = useState(() => readString('covy.sound.v1', 'true') === 'true')
   const [toast, setToast] = useState<Toast | null>(null)
   const [confirmResign, setConfirmResign] = useState(false)

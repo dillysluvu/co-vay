@@ -3,17 +3,25 @@ import { GAME_BY_ID, GAME_CATALOG, TOTAL_LESSONS } from '../src/lib/catalog'
 import { parseHash } from '../src/lib/router'
 
 describe('catalog và router đa bộ môn', () => {
-  it('có đủ 5 bộ môn với URL đối xứng và đúng tổng số 28 bài học', () => {
+  it('có đủ 9 bộ môn với URL đối xứng và đúng tổng số 48 bài học', () => {
     expect(GAME_CATALOG.map((item) => item.id)).toEqual([
       'go',
       'caro',
       'chess',
       'xiangqi',
       'shogi',
+      'coup',
+      'othello',
+      'checkers',
+      'janggi',
     ])
     expect(GAME_BY_ID.go.playHref).toBe('#/co-vay')
     expect(GAME_BY_ID.go.learnHref).toBe('#/co-vay/hoc')
-    expect(TOTAL_LESSONS).toBe(28)
+    expect(GAME_BY_ID.coup.playHref).toBe('#/coup')
+    expect(GAME_BY_ID.othello.playHref).toBe('#/othello')
+    expect(GAME_BY_ID.checkers.playHref).toBe('#/checkers')
+    expect(GAME_BY_ID.janggi.playHref).toBe('#/janggi')
+    expect(TOTAL_LESSONS).toBe(48)
   })
 
   it('phân tích đúng các route chuẩn, deep-link bài học và alias cũ', () => {
@@ -40,20 +48,25 @@ describe('catalog và router đa bộ môn', () => {
       tab: 'hoc',
       lessonId: 'caro:five',
     })
-    expect(parseHash('#/chess/hoc/chess:pieces')).toEqual({
-      name: 'chess',
+    expect(parseHash('#/coup/hoc/coup:setup')).toEqual({
+      name: 'coup',
       tab: 'hoc',
-      lessonId: 'chess:pieces',
+      lessonId: 'coup:setup',
     })
-    expect(parseHash('#/xiangqi/hoc/xiangqi:board')).toEqual({
-      name: 'xiangqi',
+    expect(parseHash('#/othello/hoc/othello:corner')).toEqual({
+      name: 'othello',
       tab: 'hoc',
-      lessonId: 'xiangqi:board',
+      lessonId: 'othello:corner',
     })
-    expect(parseHash('#/shogi/hoc/shogi:board')).toEqual({
-      name: 'shogi',
+    expect(parseHash('#/checkers/hoc/checkers:multijump')).toEqual({
+      name: 'checkers',
       tab: 'hoc',
-      lessonId: 'shogi:board',
+      lessonId: 'checkers:multijump',
+    })
+    expect(parseHash('#/janggi/hoc/janggi:cannon')).toEqual({
+      name: 'janggi',
+      tab: 'hoc',
+      lessonId: 'janggi:cannon',
     })
   })
 

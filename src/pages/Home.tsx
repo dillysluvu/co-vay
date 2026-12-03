@@ -22,8 +22,8 @@ import {
 const features = [
   {
     icon: GameController,
-    title: 'Năm bộ môn, một nơi',
-    text: 'Cờ vây, caro, cờ vua, cờ tướng và shogi. Mỗi game có bàn cờ riêng, luật đầy đủ, AI ba mức độ và lộ trình học tương tác.',
+    title: 'Chín bộ môn, một nơi',
+    text: 'Cờ vây, caro, cờ vua, cờ tướng, shogi, cờ úp, othello, cờ đam và janggi. Mỗi môn có bàn riêng, AI ba mức độ và lộ trình học tương tác.',
   },
   {
     icon: Robot,
@@ -72,9 +72,9 @@ export function Home() {
               <em>Sáng cả thế cục.</em>
             </h1>
             <p className="hero-lead">
-              Cờ vây, caro, cờ vua, cờ tướng và shogi — tất cả trong một nơi.
-              Học luật bằng thế cờ tương tác, chơi với AI vừa sức, hoặc rủ bạn
-              qua phòng online bằng mã phòng. Không cần tài khoản, không quảng cáo.
+              Cờ vây, caro, cờ vua, cờ tướng, shogi, cờ úp, othello, cờ đam và
+              janggi — tất cả trong một không gian tĩnh tại. Học luật bằng thế
+              cờ tương tác, đấu AI Rust WASM mượt mà, không cần tài khoản.
             </p>
 
             <div className="hero-actions">
@@ -120,7 +120,7 @@ export function Home() {
                 <span>
                   {all.completed > 0
                     ? `Tiến độ Kỳ Đạo · ${all.completed}/${all.total} bài học`
-                    : `${all.total} bài học tương tác trên cả năm bàn cờ`}
+                    : `${all.total} bài học tương tác trên cả ${GAME_CATALOG.length} bàn cờ`}
                 </span>
                 <span>{all.percent}%</span>
               </div>
@@ -130,7 +130,7 @@ export function Home() {
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={all.percent}
-                aria-label="Tiến độ học trên cả năm bàn cờ"
+                aria-label={`Tiến độ học trên cả ${GAME_CATALOG.length} bàn cờ`}
               >
                 <span style={{ width: `${all.percent}%` }} />
               </div>
@@ -144,17 +144,19 @@ export function Home() {
                 <div className="kd-resume-links">
                   <a href={lastGame.playHref}>Chơi tiếp</a>
                   <a href={all.byGame[lastGame.id].nextHref}>Học tiếp</a>
-                  <a href={lastGame.onlineHref}>Online</a>
+                  {lastGame.onlineHref && (
+                    <a href={lastGame.onlineHref}>Online</a>
+                  )}
                 </div>
               </div>
             )}
           </div>
 
           <div className="hero-visual">
-            <div className="kd-showcase" aria-label="Năm bàn cờ của Kỳ Đạo">
+            <div className="kd-showcase" aria-label={`${GAME_CATALOG.length} bàn cờ của Kỳ Đạo`}>
               <div className="kd-showcase-head">
-                <span className="kd-showcase-seal">棋 · Ngũ Kỳ</span>
-                <span className="kd-showcase-note">Chọn nhanh bàn cờ</span>
+                <span className="kd-showcase-seal">棋 · Cửu Kỳ</span>
+                <span className="kd-showcase-note">{GAME_CATALOG.length} bàn cờ · chọn nhanh</span>
               </div>
 
               <div className="kd-cabinet-list">
@@ -197,16 +199,16 @@ export function Home() {
         <div className="container">
           <div className="home-section-head">
             <div className="section-heading">
-              <span className="eyebrow">Năm bộ môn</span>
+              <span className="eyebrow">{GAME_CATALOG.length} bộ môn</span>
               <h2 id="boards-title">Mỗi bàn cờ, một nhịp tư duy.</h2>
               <p>
-                Từ lối vây đất bao quát của cờ vây, đường thẳng quyết đoán của
-                caro đến thế trận chiếu hết ở cờ vua, cờ tướng và shogi — chọn
-                bàn cờ hợp với nhịp nghĩ hôm nay.
+                Từ vây đất, lật quân và nối năm cho đến thế trận chiếu hết kinh
+                điển Đông – Tây và biến thể Cờ Úp Việt Nam — chọn bàn cờ hợp với
+                nhịp nghĩ hôm nay.
               </p>
             </div>
             <a className="text-link" href="#/tro-choi">
-              So sánh chi tiết năm bàn cờ
+              So sánh chi tiết {GAME_CATALOG.length} bàn cờ
               <ArrowRight size={15} aria-hidden="true" />
             </a>
           </div>
@@ -270,12 +272,14 @@ export function Home() {
                         <Books size={16} aria-hidden="true" />
                         Học luật
                       </a>
-                      <a
-                        className="btn btn-ghost btn-sm"
-                        href={game.onlineHref}
-                      >
-                        Online
-                      </a>
+                      {game.onlineHref && (
+                        <a
+                          className="btn btn-ghost btn-sm"
+                          href={game.onlineHref}
+                        >
+                          Online
+                        </a>
+                      )}
                     </div>
                   </div>
                 </article>
@@ -292,7 +296,7 @@ export function Home() {
               <span className="eyebrow">Học viện Kỳ Đạo</span>
               <h2 id="path-title">Học luật bằng cách tự tay đặt quân.</h2>
               <p>
-                {all.total} bài học tương tác cho cả năm bộ môn. Mỗi bài gồm
+                {all.total} bài học tương tác cho cả {GAME_CATALOG.length} bộ môn. Mỗi bài gồm
                 phần giải thích ngắn và một thế cờ để bạn thử ngay trên bàn.
               </p>
             </div>
@@ -571,7 +575,7 @@ export function Home() {
               <span className="eyebrow">Sẵn sàng?</span>
               <h2>Chọn một bàn cờ. Rồi để nước đầu tiên dẫn đường.</h2>
               <p>
-                Năm bàn cờ, tất cả đều miễn phí. Bạn có thể học luật trước,
+                {GAME_CATALOG.length} bàn cờ, tất cả đều miễn phí. Bạn có thể học luật trước,
                 hoặc vào chơi ngay và để AI nhắc bạn khi cần.
               </p>
             </div>

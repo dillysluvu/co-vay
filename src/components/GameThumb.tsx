@@ -76,7 +76,7 @@ export function GameThumb({
   if (kind === 'chess') {
     return (
       <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
-        <rect width="120" height="120" rx="18" fill="#eedbb8" />
+        <rect width="120" height="120" rx="18" fill="#f0dfc2" />
         {Array.from({ length: 16 }, (_, i) => {
           const x = (i % 4) * 30
           const y = Math.floor(i / 4) * 30
@@ -87,7 +87,7 @@ export function GameThumb({
               y={y}
               width="30"
               height="30"
-              fill={(i + Math.floor(i / 4)) % 2 === 0 ? '#eedbb8' : '#b58863'}
+              fill={(i + Math.floor(i / 4)) % 2 === 0 ? '#f0dfc2' : '#ab7d56'}
             />
           )
         })}
@@ -117,44 +117,110 @@ export function GameThumb({
           ))}
           <path d="M40 20l40 40M80 20L40 60M40 60l40 40M80 60L40 100" />
         </g>
-        <circle
-          cx="40"
-          cy="40"
-          r="15"
-          fill="#f7e7c8"
-          stroke="#9c2b1b"
-          strokeWidth="2"
-        />
-        <text
-          x="40"
-          y="47"
-          textAnchor="middle"
-          fontSize="18"
-          fill="#9c2b1b"
-          fontFamily="serif"
-          fontWeight="700"
-        >
+        <circle cx="40" cy="40" r="15" fill="#f7e7c8" stroke="#9c2b1b" strokeWidth="2" />
+        <text x="40" y="47" textAnchor="middle" fontSize="18" fill="#9c2b1b" fontFamily="serif" fontWeight="700">
           帥
         </text>
-        <circle
-          cx="80"
-          cy="80"
-          r="15"
-          fill="#f7e7c8"
-          stroke="#1f2937"
-          strokeWidth="2"
-        />
-        <text
-          x="80"
-          y="87"
-          textAnchor="middle"
-          fontSize="18"
-          fill="#1f2937"
-          fontFamily="serif"
-          fontWeight="700"
-        >
+        <circle cx="80" cy="80" r="15" fill="#f7e7c8" stroke="#1f2937" strokeWidth="2" />
+        <text x="80" y="87" textAnchor="middle" fontSize="18" fill="#1f2937" fontFamily="serif" fontWeight="700">
           將
         </text>
+      </svg>
+    )
+  }
+  if (kind === 'coup') {
+    return (
+      <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
+        <rect width="120" height="120" rx="18" fill="#dfb77c" />
+        <g stroke="#6b4a2a" strokeOpacity=".5" strokeWidth="1.2">
+          {[20, 40, 60, 80, 100].map((v) => (
+            <g key={v}>
+              <path d={`M${v} 14V106`} />
+              <path d={`M14 ${v}H106`} />
+            </g>
+          ))}
+        </g>
+        <circle cx="40" cy="40" r="15" fill="#7c2d12" stroke="#431407" strokeWidth="2" />
+        <circle cx="40" cy="40" r="10.5" fill="none" stroke="#f5c68a" strokeOpacity=".55" strokeWidth="1.4" />
+        <text x="40" y="46" textAnchor="middle" fontSize="16" fill="#f7e2bc" fontFamily="serif" fontWeight="700">
+          ?
+        </text>
+        <circle cx="80" cy="80" r="15" fill="#f7e7c8" stroke="#9c2b1b" strokeWidth="2" />
+        <text x="80" y="87" textAnchor="middle" fontSize="18" fill="#9c2b1b" fontFamily="serif" fontWeight="700">
+          車
+        </text>
+      </svg>
+    )
+  }
+  if (kind === 'othello') {
+    return (
+      <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
+        <rect width="120" height="120" rx="18" fill="#166534" />
+        <g stroke="#0d3d20" strokeOpacity=".65" strokeWidth="1.2">
+          {[30, 60, 90].map((v) => (
+            <g key={v}>
+              <path d={`M${v} 8V112`} />
+              <path d={`M8 ${v}H112`} />
+            </g>
+          ))}
+        </g>
+        <circle cx="45" cy="45" r="12" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1.5" />
+        <circle cx="75" cy="75" r="12" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1.5" />
+        <circle cx="75" cy="45" r="12" fill="#111827" stroke="#374151" strokeWidth="1.5" />
+        <circle cx="45" cy="75" r="12" fill="#111827" stroke="#374151" strokeWidth="1.5" />
+      </svg>
+    )
+  }
+  if (kind === 'checkers') {
+    return (
+      <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
+        <rect width="120" height="120" rx="18" fill="#f0dfc2" />
+        {Array.from({ length: 16 }, (_, i) => {
+          const x = (i % 4) * 30
+          const y = Math.floor(i / 4) * 30
+          return (
+            <rect
+              key={i}
+              x={x}
+              y={y}
+              width="30"
+              height="30"
+              fill={(i + Math.floor(i / 4)) % 2 === 0 ? '#f0dfc2' : '#7c4d2b'}
+            />
+          )
+        })}
+        <circle cx="45" cy="75" r="11.5" fill="#b91c1c" stroke="#7f1d1d" strokeWidth="2" />
+        <circle cx="45" cy="75" r="7.2" fill="none" stroke="#fca5a5" strokeOpacity=".55" strokeWidth="1.3" />
+        <circle cx="75" cy="45" r="11.5" fill="#f8f2e4" stroke="#8f7858" strokeWidth="2" />
+        <path d="M70 48h10l.8-5.5-3.2 2.4L75 40.5l-2.6 4.4-3.2-2.4z" fill="#b45309" />
+      </svg>
+    )
+  }
+  if (kind === 'janggi') {
+    return (
+      <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
+        <rect width="120" height="120" rx="18" fill="#e6c387" />
+        <g stroke="#694624" strokeOpacity=".55" strokeWidth="1.2">
+          {[20, 40, 60, 80, 100].map((v) => (
+            <g key={v}>
+              <path d={`M${v} 14V106`} />
+              <path d={`M14 ${v}H106`} />
+            </g>
+          ))}
+          <path d="M40 20l40 40M80 20L40 60" />
+        </g>
+        <g transform="translate(22 20) scale(0.62)">
+          <polygon points="20,4 44,4 60,20 60,44 44,60 20,60 4,44 4,20" fill="#f8e8c6" stroke="#166534" strokeWidth="3" />
+          <text x="32" y="42" textAnchor="middle" fontSize="29" fill="#0f5132" fontFamily="serif" fontWeight="700">
+            楚
+          </text>
+        </g>
+        <g transform="translate(60 58) scale(0.62)">
+          <polygon points="20,4 44,4 60,20 60,44 44,60 20,60 4,44 4,20" fill="#f8e8c6" stroke="#991b1b" strokeWidth="3" />
+          <text x="32" y="42" textAnchor="middle" fontSize="29" fill="#991b1b" fontFamily="serif" fontWeight="700">
+            漢
+          </text>
+        </g>
       </svg>
     )
   }

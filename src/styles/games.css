@@ -42,8 +42,11 @@
   top: calc(100% - 2px);
   left: 50%;
   z-index: 45;
-  width: 264px;
-  padding: 7px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 4px;
+  width: 456px;
+  padding: 8px;
   transform: translateX(-50%);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
@@ -80,6 +83,7 @@
 }
 
 .nav-menu-all {
+  grid-column: 1 / -1;
   justify-content: flex-start;
   margin-top: 4px;
   border-top: 1px solid var(--border);
@@ -354,14 +358,6 @@
     transform var(--duration-base) var(--ease-out),
     border-color var(--duration-base) var(--ease-out),
     box-shadow var(--duration-base) var(--ease-out);
-}
-
-.game-card:nth-child(4) {
-  grid-column: 2 / span 2;
-}
-
-.game-card:nth-child(5) {
-  grid-column: 4 / span 2;
 }
 
 .game-card:hover {
@@ -2419,7 +2415,11 @@
 
 .kd-cabinet-list {
   display: grid;
-  gap: 10px;
+  gap: 8px;
+  max-height: 418px;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
 }
 
 .kd-cabinet-item {
@@ -2594,14 +2594,6 @@
   border-color: color-mix(in srgb, var(--game-accent) 44%, var(--border-strong));
   box-shadow: var(--shadow-md);
   transform: translateY(-2px);
-}
-
-.course-summary-card:nth-child(4) {
-  grid-column: 2 / span 2;
-}
-
-.course-summary-card:nth-child(5) {
-  grid-column: 4 / span 2;
 }
 
 .course-summary-card.is-amber {
@@ -3146,4 +3138,564 @@
   .learn-hub-stat span {
     text-align: left;
   }
+}
+
+
+/* =========================================================
+   4 bộ môn mở rộng: Othello, Cờ Đam, Cờ Úp & Janggi
+   ========================================================= */
+
+/* ---------- Othello / Cờ Lật 8×8 ---------- */
+.othello-frame {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 600px;
+  margin-inline: auto;
+  padding: 14px;
+  border: 1px solid rgba(15, 72, 42, 0.7);
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.08), transparent 44%),
+    linear-gradient(155deg, #1b4332, #0f2c20);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.othello-col-labels {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  padding-left: 20px;
+  color: rgba(214, 242, 224, 0.65);
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.othello-board-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 4px;
+}
+
+.othello-row-labels {
+  display: grid;
+  grid-template-rows: repeat(8, 1fr);
+  color: rgba(214, 242, 224, 0.65);
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.othello-row-labels span {
+  display: grid;
+  place-items: center;
+}
+
+.othello-board {
+  display: grid;
+  overflow: hidden;
+  aspect-ratio: 1;
+  grid-template-columns: repeat(8, 1fr);
+  border: 2px solid #0b2419;
+  border-radius: 4px;
+  background: radial-gradient(circle at 35% 25%, #237449, #155333 78%);
+  contain: layout style paint;
+}
+
+.othello-cell {
+  position: relative;
+  display: grid;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid rgba(8, 30, 19, 0.52);
+  border-bottom: 1px solid rgba(8, 30, 19, 0.52);
+  background: transparent;
+  cursor: default;
+  place-items: center;
+}
+
+.othello-cell:nth-child(8n) {
+  border-right: 0;
+}
+
+.othello-cell:nth-last-child(-n + 8) {
+  border-bottom: 0;
+}
+
+.othello-cell.is-legal {
+  cursor: pointer;
+}
+
+.othello-cell.is-legal:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.othello-cell.is-last {
+  background: rgba(245, 185, 50, 0.22);
+}
+
+.othello-cell:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.othello-disc {
+  width: 78%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transition: transform 200ms var(--ease-spring);
+}
+
+.othello-disc.is-black {
+  border: 1px solid #090c10;
+  background: radial-gradient(circle at 32% 28%, #545b68, #14171d 60%, #06080b);
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22);
+}
+
+.othello-disc.is-white {
+  border: 1px solid #b8c0cc;
+  background: radial-gradient(circle at 32% 28%, #ffffff, #eef2f6 64%, #cfd6e0);
+  box-shadow:
+    0 3px 6px rgba(0, 0, 0, 0.3),
+    inset 0 -2px 3px rgba(70, 85, 105, 0.2);
+}
+
+.othello-cell.is-flipped .othello-disc {
+  animation: othello-flip-pop 280ms var(--ease-spring);
+}
+
+@keyframes othello-flip-pop {
+  0% {
+    transform: scale(0.74) rotateY(70deg);
+  }
+  100% {
+    transform: scale(1) rotateY(0deg);
+  }
+}
+
+.othello-hint {
+  display: grid;
+  width: 44%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: 0.68rem;
+  font-weight: 700;
+  place-items: center;
+  opacity: 0.72;
+  transition: transform var(--duration-fast) var(--ease-out), opacity var(--duration-fast);
+}
+
+.othello-hint.is-black {
+  border: 1.5px dashed rgba(15, 23, 42, 0.7);
+  background: rgba(15, 23, 42, 0.26);
+  color: #f8fafc;
+}
+
+.othello-hint.is-white {
+  border: 1.5px dashed rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.othello-cell.is-legal:hover .othello-hint {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+/* ---------- Cờ Đam / Checkers 8×8 ---------- */
+.checkers-frame {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid rgba(74, 52, 32, 0.52);
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(150deg, rgba(255, 248, 232, 0.24), transparent 44%),
+    linear-gradient(155deg, var(--wood-1), var(--wood-2) 64%, var(--wood-3));
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 250, 236, 0.38),
+    inset 0 -2px 4px rgba(58, 34, 12, 0.28);
+  touch-action: manipulation;
+}
+
+.checkers-board {
+  display: grid;
+  overflow: hidden;
+  aspect-ratio: 1;
+  grid-template-columns: repeat(8, 1fr);
+  border: 1px solid rgba(74, 52, 32, 0.48);
+  contain: layout style paint;
+}
+
+.checkers-board.is-dragging {
+  touch-action: none;
+  cursor: grabbing;
+  user-select: none;
+}
+
+.checkers-board.is-dragging .checkers-cell {
+  cursor: grabbing;
+}
+
+.checkers-cell {
+  position: relative;
+  display: grid;
+  padding: 0;
+  border: 0;
+  aspect-ratio: 1;
+  cursor: pointer;
+  place-items: center;
+}
+
+.checkers-cell:disabled {
+  cursor: default;
+}
+
+.checkers-cell.is-light {
+  background: #f1e1c4;
+}
+
+.checkers-cell.is-dark {
+  background: #7d4e2d;
+}
+
+.checkers-cell.is-light .chess-coord {
+  color: rgba(114, 77, 45, 0.72);
+}
+
+.checkers-cell.is-dark .chess-coord {
+  color: rgba(245, 232, 206, 0.8);
+}
+
+.checkers-cell.is-last::before,
+.checkers-cell.is-selected::before,
+.checkers-cell.is-locked::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+}
+
+.checkers-cell.is-last::before {
+  background: rgba(245, 185, 50, 0.28);
+}
+
+.checkers-cell.is-selected::before {
+  background: rgba(245, 170, 32, 0.44);
+  box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.9);
+}
+
+.checkers-cell.is-locked::before {
+  background: rgba(239, 68, 68, 0.34);
+  box-shadow: inset 0 0 0 2.5px rgba(248, 113, 113, 0.92);
+}
+
+.checkers-cell.is-drag-over {
+  box-shadow: inset 0 0 0 3px rgba(250, 204, 21, 0.94);
+}
+
+.checkers-cell.is-drag-source .checkers-disc {
+  opacity: 0.22;
+}
+
+.checkers-disc {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 78%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  place-items: center;
+  pointer-events: none;
+  user-select: none;
+}
+
+.checkers-disc.is-r {
+  border: 2px solid #5c1313;
+  background: radial-gradient(circle at 32% 28%, #ef5350, #b91c1c 62%, #7f1d1d);
+  box-shadow:
+    0 4px 7px rgba(0, 0, 0, 0.42),
+    inset 0 2px 2px rgba(255, 220, 220, 0.32),
+    inset 0 -3px 4px rgba(60, 8, 8, 0.45);
+  color: #fde68a;
+}
+
+.checkers-disc.is-w {
+  border: 2px solid #8a7352;
+  background: radial-gradient(circle at 32% 28%, #ffffff, #f3e8d2 64%, #d3c09d);
+  box-shadow:
+    0 4px 7px rgba(0, 0, 0, 0.36),
+    inset 0 2px 2px rgba(255, 255, 255, 0.8),
+    inset 0 -3px 4px rgba(105, 82, 48, 0.28);
+  color: #92400e;
+}
+
+.checkers-disc-ring {
+  position: absolute;
+  inset: 14%;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.42;
+}
+
+.checkers-crown {
+  position: relative;
+  z-index: 1;
+  width: 52%;
+  height: 52%;
+  fill: currentColor;
+}
+
+.board-drag-ghost .checkers-disc {
+  width: 84%;
+  box-shadow: 0 12px 22px rgba(0, 0, 0, 0.45);
+}
+
+.checkers-target {
+  position: absolute;
+  z-index: 2;
+  width: 28%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(94, 234, 212, 0.72);
+  pointer-events: none;
+}
+
+.checkers-target.is-capture {
+  width: 58%;
+  background: rgba(250, 204, 21, 0.34);
+  border: 3px solid rgba(250, 204, 21, 0.92);
+}
+
+.checkers-swatch {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.checkers-swatch.is-r {
+  border: 2px solid #7f1d1d;
+  background: radial-gradient(circle at 34% 28%, #ef5350, #b91c1c 68%, #7f1d1d);
+}
+
+.checkers-swatch.is-w {
+  border: 2px solid #8a7352;
+  background: radial-gradient(circle at 34% 28%, #fff, #f3e8d2 68%, #d3c09d);
+}
+
+/* ---------- Cờ Úp (mặt sau quân úp & quân đã rời bàn) ---------- */
+.xq-disc.is-hidden.is-r {
+  border-color: #4a150b;
+  background:
+    radial-gradient(circle at 32% 24%, rgba(255, 224, 185, 0.24), transparent 44%),
+    radial-gradient(circle at 50% 48%, #992a1b, #6f1a10 72%, #4a1009);
+  color: #f4d39c;
+}
+
+.xq-disc.is-hidden.is-b {
+  border-color: #0e1622;
+  background:
+    radial-gradient(circle at 32% 24%, rgba(226, 232, 240, 0.2), transparent 44%),
+    radial-gradient(circle at 50% 48%, #2e3b4e, #1a2433 72%, #0f1620);
+  color: #cbd5e1;
+}
+
+.xq-disc-back {
+  position: relative;
+  z-index: 1;
+  width: 44%;
+  aspect-ratio: 1;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.65;
+}
+
+.xq-disc-back::after {
+  position: absolute;
+  inset: 28%;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+  opacity: 0.72;
+}
+
+.coup-captured-panel {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+.coup-captured-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-xs);
+  flex-wrap: wrap;
+}
+
+.coup-cap-badge {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: #f5e6c8;
+  font-family: var(--font-serif);
+  font-size: 0.75rem;
+  font-weight: 700;
+  place-items: center;
+}
+
+.coup-cap-badge.is-r {
+  color: #9e2a1c;
+}
+
+.coup-cap-badge.is-b {
+  color: #1f2b39;
+}
+
+/* ---------- Janggi (Cờ tướng Triều Tiên — quân bát giác) ---------- */
+.jg-board {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.03) 0 2px,
+      transparent 2px 14px
+    ),
+    linear-gradient(155deg, #eccb92, #d4a660);
+}
+
+.jg-piece {
+  position: relative;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  user-select: none;
+}
+
+.jg-piece.is-large {
+  width: 98%;
+  aspect-ratio: 1;
+}
+
+.jg-piece.is-medium {
+  width: 88%;
+  aspect-ratio: 1;
+}
+
+.jg-piece.is-small {
+  width: 78%;
+  aspect-ratio: 1;
+}
+
+.jg-piece-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.jg-oct-shadow {
+  fill: rgba(40, 22, 6, 0.3);
+}
+
+.jg-oct-bevel {
+  fill: #bd8f4d;
+  stroke: #5c3a14;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.jg-oct-face {
+  fill: #faf0d7;
+}
+
+.jg-oct-rim {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  opacity: 0.55;
+}
+
+.jg-char {
+  fill: currentColor;
+  font-family: var(--font-serif);
+  font-size: 29px;
+  font-weight: 700;
+}
+
+.jg-piece.is-c {
+  color: #0e6041;
+}
+
+.jg-piece.is-h {
+  color: #a6221b;
+}
+
+.jg-cell.is-selected .jg-oct-bevel {
+  stroke: var(--accent-strong);
+  stroke-width: 3;
+}
+
+.jg-cell.is-last .jg-oct-face {
+  fill: #fff7db;
+}
+
+.jg-cell.is-check .jg-oct-face {
+  fill: #fee2e2;
+}
+
+.jg-cell.is-check .jg-oct-bevel {
+  fill: #dc2626;
+  stroke: #991b1b;
+}
+
+.jg-cell.is-drag-source .jg-piece {
+  opacity: 0.22;
+}
+
+.jg-turn-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.jg-turn-dot.is-c {
+  background: #0e7c52;
+  box-shadow: 0 0 0 3px rgba(14, 124, 82, 0.22);
+}
+
+.jg-turn-dot.is-h {
+  background: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18);
+}
+
+.jg-player-swatch {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border: 2px solid;
+  border-radius: 7px;
+  background: #faf0d7;
+  font-family: var(--font-serif);
+  font-size: 0.86rem;
+  font-weight: 700;
+  place-items: center;
+}
+
+.jg-player-swatch.is-c {
+  border-color: #0e6041;
+  color: #0e6041;
+}
+
+.jg-player-swatch.is-h {
+  border-color: #a6221b;
+  color: #a6221b;
 }

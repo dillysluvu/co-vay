@@ -1,8 +1,29 @@
 import { Chess } from 'chess.js'
 import { chooseAIMove, type AILevel, type AIMove } from './ai'
 import { chooseCaroMove, type CaroLevel, type Player as CaroPlayer } from './caro'
+import {
+  chooseCheckersMove,
+  type CheckersBoard,
+  type CheckersColor,
+  type CheckersLevel,
+  type CheckersMove,
+} from './checkers'
 import { chooseChessMove, type ChessLevel } from './chessAI'
+import { chooseCoUpMove, type CoUpBoard, type CoUpMove } from './coup'
 import type { GameState } from './go'
+import {
+  chooseJanggiMove,
+  type JgBoard,
+  type JgColor,
+  type JgLevel,
+  type JgMove,
+} from './janggi'
+import {
+  chooseOthelloMove,
+  type OthelloBoard,
+  type OthelloLevel,
+  type OthelloPlayer,
+} from './othello'
 import { chooseShogiMove, type ShogiLevel, type ShogiMove, type ShogiPosition } from './shogi'
 import { chooseXiangqiMove, type XqBoard, type XqColor, type XqLevel, type XqMove } from './xiangqi'
 import type { AIWorkerPayload, AIWorkerResponse } from '../workers/aiWorker'
@@ -123,5 +144,49 @@ export function computeShogiMoveAsync(
   return dispatchWorker<ShogiMove | null>(
     { game: 'shogi', position, level },
     () => chooseShogiMove(position, level),
+  )
+}
+
+export function computeOthelloMoveAsync(
+  board: OthelloBoard,
+  aiColor: OthelloPlayer,
+  level: OthelloLevel,
+): Promise<number | null> {
+  return dispatchWorker<number | null>(
+    { game: 'othello', board, aiColor, level },
+    () => chooseOthelloMove(board, aiColor, level),
+  )
+}
+
+export function computeCheckersMoveAsync(
+  board: CheckersBoard,
+  aiColor: CheckersColor,
+  level: CheckersLevel,
+): Promise<CheckersMove | null> {
+  return dispatchWorker<CheckersMove | null>(
+    { game: 'checkers', board, aiColor, level },
+    () => chooseCheckersMove(board, aiColor, level),
+  )
+}
+
+export function computeCoUpMoveAsync(
+  board: CoUpBoard,
+  aiColor: XqColor,
+  level: XqLevel,
+): Promise<CoUpMove | null> {
+  return dispatchWorker<CoUpMove | null>(
+    { game: 'coup', board, aiColor, level },
+    () => chooseCoUpMove(board, aiColor, level),
+  )
+}
+
+export function computeJanggiMoveAsync(
+  board: JgBoard,
+  aiColor: JgColor,
+  level: JgLevel,
+): Promise<JgMove | null> {
+  return dispatchWorker<JgMove | null>(
+    { game: 'janggi', board, aiColor, level },
+    () => chooseJanggiMove(board, aiColor, level),
   )
 }

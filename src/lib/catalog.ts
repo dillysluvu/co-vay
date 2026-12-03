@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
 import {
   Circle,
+  CirclesFour,
   Crown,
+  EyeClosed,
   Flag,
   GridFour,
   Horse,
+  Octagon,
+  Swap,
   type Icon,
 } from '@phosphor-icons/react'
 import { lessons as goLessons } from './lessons'
@@ -12,11 +16,24 @@ import { CARO_LESSONS } from './caroLessons'
 import { CHESS_LESSONS } from './chessLessons'
 import { XIANGQI_LESSONS } from './xiangqiLessons'
 import { SHOGI_LESSONS } from './shogiLessons'
+import { COUP_LESSONS } from './coupLessons'
+import { OTHELLO_LESSONS } from './othelloLessons'
+import { CHECKERS_LESSONS } from './checkersLessons'
+import { JANGGI_LESSONS } from './janggiLessons'
 import { getCompletedLessons } from './progress'
 import { getGameCompleted } from './gameProgress'
 import { readString, writeString } from './storage'
 
-export type GameId = 'go' | 'caro' | 'chess' | 'xiangqi' | 'shogi'
+export type GameId =
+  | 'go'
+  | 'caro'
+  | 'chess'
+  | 'xiangqi'
+  | 'shogi'
+  | 'coup'
+  | 'othello'
+  | 'checkers'
+  | 'janggi'
 export type GameCategory = 'territory' | 'checkmate'
 export type GameAccent = 'jade' | 'amber' | 'slate' | 'red' | 'indigo'
 
@@ -41,7 +58,7 @@ export interface GameCatalogItem {
   icon: Icon
   playHref: string
   learnHref: string
-  onlineHref: string
+  onlineHref?: string
   board: string
   pieces: string
   start: string
@@ -101,7 +118,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     tagline: 'Năm quân trên một đường',
     shortNote: '15×15 · năm quân',
     description:
-      'Bàn 15×15. Ai nối được năm quân liên tiếp trước sẽ thắng. AI biết chặn bốn, mở ba và nhìn trước hai nước.',
+      'Bàn 15×15. Ai nối được năm quân liên tiếp trước sẽ thắng. Engine Rust WASM biết chặn bốn, mở ba và tạo đòn đôi.',
     category: 'territory',
     accent: 'amber',
     icon: GridFour,
@@ -121,9 +138,9 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     name: 'Cờ vua',
     hanTu: '國際象棋',
     tagline: 'Chiếu hết trong im lặng',
-    shortNote: '8×8 · chiếu hết',
+    shortNote: '8×8 · kéo thả & premove',
     description:
-      'Luật FIDE đầy đủ: nhập thành, phong cấp, bắt tốt qua đường, chiếu hết và hòa. AI minimax ba mức độ, có gợi ý nước đi hợp lệ.',
+      'Luật FIDE đầy đủ, kéo thả 144Hz và premove kiểu Chess.com. Engine Rust WASM alpha-beta sâu kèm quiescence.',
     category: 'checkmate',
     accent: 'slate',
     icon: Horse,
@@ -135,7 +152,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     start: 'Thế cờ chuẩn',
     first: 'Trắng',
     goal: 'Chiếu hết vua đối phương',
-    special: 'Nhập thành, phong cấp, en passant',
+    special: 'Premove, nhập thành, en passant',
     lessons: mapLessons('chess', CHESS_LESSONS),
   },
   {
@@ -182,6 +199,90 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     special: 'Phong cấp, thả quân, quân đổi phe',
     lessons: mapLessons('shogi', SHOGI_LESSONS),
   },
+  {
+    id: 'coup',
+    name: 'Cờ Úp',
+    hanTu: '暗棋',
+    tagline: 'Ba mươi quân úp, biến hóa khó lường',
+    shortNote: '9×10 · cờ úp Việt Nam',
+    description:
+      'Biến thể cờ tướng trứ danh của Việt Nam: 30 quân úp tráo ngẫu nhiên, nước đầu đi theo vị trí đứng rồi lật mặt; Sĩ rời cung, Tượng qua sông tự do.',
+    category: 'checkmate',
+    accent: 'red',
+    icon: EyeClosed,
+    playHref: '#/coup',
+    learnHref: '#/coup/hoc',
+    board: '9×10',
+    pieces: '2 Tướng ngửa + 30 quân úp',
+    start: 'Tráo ngẫu nhiên',
+    first: 'Đỏ',
+    goal: 'Chiếu hết tướng đối phương',
+    special: 'Khui quân úp, Sĩ rời cung, Tượng qua sông',
+    lessons: mapLessons('coup', COUP_LESSONS),
+  },
+  {
+    id: 'othello',
+    name: 'Othello',
+    hanTu: 'オセロ',
+    tagline: 'Một phút học luật, cả đời rèn góc',
+    shortNote: '8×8 · cờ lật',
+    description:
+      'Cờ Lật 8×8 nhịp nhanh: kẹp và lật quân đối thủ theo 8 hướng, tranh đoạt bốn ô góc và đảo ngược tỷ số ở tàn cuộc. Tăng tốc bằng Rust WASM bitboard.',
+    category: 'territory',
+    accent: 'jade',
+    icon: Swap,
+    playHref: '#/othello',
+    learnHref: '#/othello/hoc',
+    board: '8×8',
+    pieces: '64 đĩa hai mặt Đen / Trắng',
+    start: '4 quân chéo ở tâm bàn',
+    first: 'Đen',
+    goal: 'Nhiều quân hơn khi hết nước đi',
+    special: 'Lật đa hướng, giữ góc, luật Pass',
+    lessons: mapLessons('othello', OTHELLO_LESSONS),
+  },
+  {
+    id: 'checkers',
+    name: 'Cờ Đam',
+    hanTu: '跳棋',
+    tagline: 'Nhảy liên hoàn, phong Vua lật ngược',
+    shortNote: '8×8 · ăn liên hoàn',
+    description:
+      'Checkers 8×8 trên 32 ô tối: ăn quân bắt buộc, nhảy chuỗi nhiều quân trong một lượt và phong Vua đi lùi tự do. Kéo thả 144Hz với Rust WASM.',
+    category: 'checkmate',
+    accent: 'amber',
+    icon: CirclesFour,
+    playHref: '#/checkers',
+    learnHref: '#/checkers/hoc',
+    board: '8×8 (32 ô tối)',
+    pieces: '12 quân mỗi bên',
+    start: '3 hàng đầu mỗi phía',
+    first: 'Đỏ',
+    goal: 'Ăn hết quân hoặc khóa kín đối phương',
+    special: 'Bắt quân bắt buộc, nhảy liên hoàn, phong Vua',
+    lessons: mapLessons('checkers', CHECKERS_LESSONS),
+  },
+  {
+    id: 'janggi',
+    name: 'Janggi',
+    hanTu: '將棋 · 장기',
+    tagline: 'Bát giác Triều Tiên, chéo cung tốc chiến',
+    shortNote: '9×10 · cờ Triều Tiên',
+    description:
+      'Cờ tướng truyền thống Triều Tiên: không có sông giới, quân bát giác theo cấp bậc, Xe và Pháo đi chéo trong cung, Tượng sải 2×3 và quyền bỏ lượt Han-su.',
+    category: 'checkmate',
+    accent: 'indigo',
+    icon: Octagon,
+    playHref: '#/janggi',
+    learnHref: '#/janggi/hoc',
+    board: '9×10 (không sông)',
+    pieces: '16 quân bát giác mỗi bên',
+    start: 'Thế cờ Mã–Tượng–Tượng–Mã',
+    first: 'Cho (Xanh)',
+    goal: 'Chiếu bí tướng đối phương',
+    special: 'Đường chéo cung, Pháo luôn cần ngòi, bỏ lượt',
+    lessons: mapLessons('janggi', JANGGI_LESSONS),
+  },
 ]
 
 export const GAME_BY_ID: Record<GameId, GameCatalogItem> = {
@@ -190,6 +291,10 @@ export const GAME_BY_ID: Record<GameId, GameCatalogItem> = {
   chess: GAME_CATALOG[2],
   xiangqi: GAME_CATALOG[3],
   shogi: GAME_CATALOG[4],
+  coup: GAME_CATALOG[5],
+  othello: GAME_CATALOG[6],
+  checkers: GAME_CATALOG[7],
+  janggi: GAME_CATALOG[8],
 }
 
 export const TOTAL_LESSONS = GAME_CATALOG.reduce(
@@ -251,7 +356,17 @@ function readAllProgress(): AllProgressState {
 }
 
 const LAST_GAME_KEY = 'covy.lastGame.v1'
-const VALID_GAMES = new Set<GameId>(['go', 'caro', 'chess', 'xiangqi', 'shogi'])
+const VALID_GAMES = new Set<GameId>([
+  'go',
+  'caro',
+  'chess',
+  'xiangqi',
+  'shogi',
+  'coup',
+  'othello',
+  'checkers',
+  'janggi',
+])
 
 export function getLastGame(): GameId | null {
   const value = readString(LAST_GAME_KEY, '')

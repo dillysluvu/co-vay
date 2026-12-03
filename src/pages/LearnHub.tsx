@@ -26,7 +26,7 @@ export function LearnHub() {
           <span className="eyebrow">Học viện Kỳ Đạo</span>
           <h1>Học luật qua thế cờ thật.</h1>
           <p className="learn-intro">
-            {all.total} bài học tương tác chia đều cho năm bàn cờ. Không cần
+            {all.total} bài học tương tác chia đều cho {GAME_CATALOG.length} bàn cờ. Không cần
             đọc sách dày — chọn một bộ môn và đặt nước đầu tiên.
           </p>
         </div>
@@ -44,7 +44,7 @@ export function LearnHub() {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={all.percent}
-            aria-label="Tiến độ học trên cả năm bàn cờ"
+            aria-label={`Tiến độ học trên cả ${GAME_CATALOG.length} bàn cờ`}
           >
             <span style={{ width: `${all.percent}%` }} />
           </div>
@@ -52,7 +52,7 @@ export function LearnHub() {
             {all.completed === all.total
               ? 'Bạn đã đi hết tất cả bài học của Kỳ Đạo.'
               : all.completed > 0
-                ? `Đã hoàn thành ${all.percent}% trên cả năm bộ môn.`
+                ? `Đã hoàn thành ${all.percent}% trên cả ${GAME_CATALOG.length} bộ môn.`
                 : 'Tiến độ được lưu riêng trên trình duyệt của bạn.'}
           </p>
         </div>

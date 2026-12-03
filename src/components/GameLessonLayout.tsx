@@ -22,6 +22,10 @@ function gameIdFromPlayHref(href: string): GameId {
   if (href.includes('/chess')) return 'chess'
   if (href.includes('/xiangqi')) return 'xiangqi'
   if (href.includes('/shogi')) return 'shogi'
+  if (href.includes('/coup')) return 'coup'
+  if (href.includes('/othello')) return 'othello'
+  if (href.includes('/checkers')) return 'checkers'
+  if (href.includes('/janggi')) return 'janggi'
   return 'go'
 }
 

@@ -2,6 +2,16 @@ import { useEffect, useState } from 'react'
 
 export type GameTab = 'choi' | 'hoc'
 
+export type TabbedGameRouteName =
+  | 'caro'
+  | 'chess'
+  | 'xiangqi'
+  | 'shogi'
+  | 'coup'
+  | 'othello'
+  | 'checkers'
+  | 'janggi'
+
 export type Route =
   | { name: 'home' }
   | { name: 'learn-hub' }
@@ -9,10 +19,24 @@ export type Route =
   | { name: 'play' }
   | { name: 'online'; code?: string }
   | { name: 'games' }
-  | { name: 'caro'; tab?: GameTab; lessonId?: string }
-  | { name: 'chess'; tab?: GameTab; lessonId?: string }
-  | { name: 'xiangqi'; tab?: GameTab; lessonId?: string }
-  | { name: 'shogi'; tab?: GameTab; lessonId?: string }
+  | { name: TabbedGameRouteName; tab?: GameTab; lessonId?: string }
+
+const TABBED_GAMES = new Set<TabbedGameRouteName>([
+  'caro',
+  'chess',
+  'xiangqi',
+  'shogi',
+  'coup',
+  'othello',
+  'checkers',
+  'janggi',
+])
+
+export function isTabbedGameRoute(
+  route: Route,
+): route is { name: TabbedGameRouteName; tab?: GameTab; lessonId?: string } {
+  return TABBED_GAMES.has(route.name as TabbedGameRouteName)
+}
 
 function parseTab(value: string | undefined): GameTab | undefined {
   if (value === 'hoc') return 'hoc'
@@ -49,14 +73,9 @@ export function parseHash(hash: string): Route {
   if (parts[0] === 'tro-choi') {
     return { name: 'games' }
   }
-  if (
-    parts[0] === 'caro' ||
-    parts[0] === 'chess' ||
-    parts[0] === 'xiangqi' ||
-    parts[0] === 'shogi'
-  ) {
+  if (TABBED_GAMES.has(parts[0] as TabbedGameRouteName)) {
     return {
-      name: parts[0],
+      name: parts[0] as TabbedGameRouteName,
       tab: parseTab(parts[1]),
       lessonId:
         parts[1] === 'hoc' && parts[2]
