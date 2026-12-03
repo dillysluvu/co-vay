@@ -346,7 +346,10 @@
   grid-column: span 2;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  box-shadow:
+    var(--shadow-sm),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
   transition:
     transform var(--duration-base) var(--ease-out),
     border-color var(--duration-base) var(--ease-out),
@@ -362,8 +365,8 @@
 }
 
 .game-card:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-md);
+  border-color: color-mix(in srgb, var(--game-accent) 44%, var(--border-strong));
+  box-shadow: var(--shadow-lg);
   transform: translateY(-4px);
 }
 
@@ -582,12 +585,15 @@
 .xq-frame,
 .shogi-frame {
   width: 100%;
-  border: 1px solid rgba(74, 52, 32, 0.45);
+  border: 1px solid rgba(74, 52, 32, 0.52);
   border-radius: var(--radius-md);
   background:
-    linear-gradient(150deg, rgba(255, 255, 255, 0.16), transparent 45%),
-    linear-gradient(150deg, var(--wood-1), var(--wood-2));
-  box-shadow: var(--shadow-md);
+    linear-gradient(150deg, rgba(255, 248, 232, 0.24), transparent 44%),
+    linear-gradient(155deg, var(--wood-1), var(--wood-2) 64%, var(--wood-3));
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 250, 236, 0.38),
+    inset 0 -2px 4px rgba(58, 34, 12, 0.28);
   touch-action: manipulation;
 }
 
@@ -596,6 +602,51 @@
 .xq-frame button,
 .shogi-frame button {
   font-family: var(--font-sans);
+}
+
+/* ---------- Kéo thả quân cờ 144Hz ---------- */
+.board-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.board-drag-ghost .chess-piece,
+.board-drag-ghost .shogi-piece {
+  width: 94%;
+  height: 94%;
+}
+
+.board-drag-ghost .xq-disc {
+  width: 96%;
+  box-shadow:
+    0 12px 24px rgba(18, 10, 4, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.chess-board.is-dragging,
+.xq-board.is-dragging,
+.shogi-board.is-dragging {
+  touch-action: none;
+  cursor: grabbing;
+  user-select: none;
+}
+
+.chess-board.is-dragging .chess-cell,
+.xq-board.is-dragging .xq-cell,
+.shogi-board.is-dragging .shogi-cell {
+  cursor: grabbing;
+}
+
+.chess-cell.is-drag-source .chess-piece,
+.xq-cell.is-drag-source .xq-disc,
+.shogi-cell.is-drag-source .shogi-piece {
+  opacity: 0.22;
 }
 
 /* ---------- Caro 15×15 ---------- */
@@ -757,11 +808,11 @@
 }
 
 .chess-cell.is-light {
-  background: #eedbb8;
+  background: #f0dfc2;
 }
 
 .chess-cell.is-dark {
-  background: #b58863;
+  background: #ab7d56;
 }
 
 .chess-cell:hover:not(:disabled) {
@@ -778,18 +829,37 @@
   cursor: default;
 }
 
-.chess-cell.is-selected {
-  box-shadow: inset 0 0 0 3px rgba(180, 83, 9, 0.9);
+.chess-cell.is-last::before,
+.chess-cell.is-selected::before,
+.chess-cell.is-premove::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
 }
 
-.chess-cell.is-last {
-  box-shadow: inset 0 0 0 2px rgba(245, 158, 11, 0.72);
+.chess-cell.is-last::before {
+  background: rgba(245, 185, 50, 0.32);
+}
+
+.chess-cell.is-selected::before {
+  background: rgba(245, 170, 32, 0.48);
+  box-shadow: inset 0 0 0 2px rgba(180, 83, 9, 0.85);
+}
+
+.chess-cell.is-premove::before {
+  background: rgba(220, 38, 38, 0.36);
+  box-shadow: inset 0 0 0 2px rgba(220, 38, 38, 0.64);
+}
+
+.chess-cell.is-drag-over {
+  box-shadow: inset 0 0 0 3px rgba(250, 204, 21, 0.92);
 }
 
 .chess-cell.is-check {
   background:
     radial-gradient(circle, rgba(220, 38, 38, 0.92), rgba(185, 28, 28, 0.42) 70%),
-    #b58863;
+    #ab7d56;
 }
 
 .chess-piece {
@@ -860,24 +930,40 @@
 
 .chess-target {
   position: absolute;
-  width: 26%;
+  z-index: 2;
+  width: 28%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: rgba(22, 101, 52, 0.48);
+  background: rgba(20, 83, 45, 0.46);
+  pointer-events: none;
 }
 
 .chess-target.is-capture {
-  width: 84%;
+  width: 86%;
   background: transparent;
-  border: 3px solid rgba(153, 27, 27, 0.6);
+  border: 3px solid rgba(153, 27, 27, 0.65);
+}
+
+.chess-target.is-premove-dot {
+  background: rgba(220, 38, 38, 0.56);
 }
 
 .chess-coord {
   position: absolute;
-  color: rgba(58, 38, 18, 0.62);
+  z-index: 2;
   font-size: 0.58rem;
   font-weight: 700;
   line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.chess-cell.is-light .chess-coord {
+  color: rgba(114, 77, 45, 0.78);
+}
+
+.chess-cell.is-dark .chess-coord {
+  color: rgba(245, 232, 206, 0.85);
 }
 
 .chess-coord.is-file {
@@ -1140,6 +1226,17 @@
     0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
+.xq-cell.is-drag-over::before {
+  position: absolute;
+  width: 90%;
+  aspect-ratio: 1;
+  border: 3px solid rgba(250, 204, 21, 0.92);
+  border-radius: 50%;
+  background: rgba(250, 204, 21, 0.16);
+  content: '';
+  pointer-events: none;
+}
+
 .xq-target-dot {
   position: absolute;
   width: 20%;
@@ -1291,6 +1388,11 @@
 .shogi-cell.is-check {
   background: rgba(220, 38, 38, 0.28);
   box-shadow: inset 0 0 0 2px rgba(220, 38, 38, 0.8);
+}
+
+.shogi-cell.is-drag-over {
+  background: rgba(250, 204, 21, 0.24);
+  box-shadow: inset 0 0 0 3px rgba(250, 204, 21, 0.92);
 }
 
 .shogi-piece {
@@ -2278,13 +2380,16 @@
 
 /* ---------- Bố cục Kỳ Đạo đa bộ môn ---------- */
 .kd-showcase {
-  padding: 18px;
-  border: 1px solid var(--border);
+  padding: 20px;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-xl);
   background:
-    radial-gradient(circle at 85% 12%, var(--jade-soft), transparent 55%),
-    var(--surface);
-  box-shadow: var(--shadow-lg);
+    radial-gradient(circle at 86% 10%, var(--jade-soft), transparent 54%),
+    radial-gradient(circle at 12% 92%, var(--accent-soft), transparent 50%),
+    linear-gradient(165deg, var(--surface-2), var(--surface));
+  box-shadow:
+    var(--shadow-lg),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .kd-showcase-head {
@@ -2328,13 +2433,15 @@
   border-radius: var(--radius-md);
   background: var(--surface-2);
   transition:
+    transform var(--duration-fast) var(--ease-out),
     border-color var(--duration-fast) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out);
 }
 
 .kd-cabinet-item:hover {
-  border-color: var(--border-strong);
+  border-color: color-mix(in srgb, var(--jade) 42%, var(--border-strong));
   background: var(--surface-3);
+  transform: translateX(3px);
 }
 
 .kd-cabinet-thumb {
@@ -2475,7 +2582,18 @@
   padding: 20px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--bg);
+  background: linear-gradient(180deg, var(--surface), var(--bg));
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.course-summary-card:hover {
+  border-color: color-mix(in srgb, var(--game-accent) 44%, var(--border-strong));
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
 }
 
 .course-summary-card:nth-child(4) {
@@ -2724,7 +2842,8 @@
   padding: 24px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  box-shadow: var(--shadow-sm);
 }
 
 .learn-hub-card.is-amber {

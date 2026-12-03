@@ -17,7 +17,7 @@ import {
   WarningCircle,
   X,
 } from '@phosphor-icons/react'
-import { ChessBoard } from '../components/ChessBoard'
+import { ChessBoard, type ChessPremove } from '../components/ChessBoard'
 import { ChessPiece } from '../components/ChessPiece'
 import { ChessLessons } from '../components/ChessLessons'
 import { GameTabs } from '../components/GameTabs'
@@ -139,6 +139,7 @@ function ChessPlay() {
   const [toast, setToast] = useState<Toast | null>(null)
   const [confirmResign, setConfirmResign] = useState(false)
   const [manualFlip, setManualFlip] = useState(false)
+  const [premove, setPremove] = useState<ChessPremove | null>(null)
   const [sound, setSound] = usePersistedState('covy.sound.v1', true)
   const newGameDialogRef = useRef<HTMLDialogElement | null>(null)
 
@@ -211,6 +212,59 @@ function ChessPlay() {
   }, [game, turn, aiColor, settings, finished])
 
 
+  useEffect(() => {
+    if (finished && premove) {
+      setPremove(null)
+    }
+  }, [finished, premove])
+
+  useEffect(() => {
+    if (
+      !premove ||
+      finished ||
+      aiThinking ||
+      settings.opponent !== 'ai' ||
+      turn !== settings.playerColor
+    ) {
+      return
+    }
+    const queued = premove
+    setPremove(null)
+
+    const probe = new Chess(game.fen())
+    const piece = probe.get(queued.from)
+    const isPromo =
+      piece?.type === 'p' && (queued.to[1] === '8' || queued.to[1] === '1')
+    try {
+      const move = probe.move(
+        isPromo
+          ? { from: queued.from, to: queued.to, promotion: 'q' }
+          : { from: queued.from, to: queued.to },
+      )
+      setGame(probe)
+      setLastMove({ from: move.from as Square, to: move.to as Square })
+      if (move.captured) playCaptureSound()
+      else playStoneSound()
+      if (probe.isCheckmate()) {
+        playSuccessSound()
+        setToast({
+          message: `${colorName(probe.turn() === 'w' ? 'b' : 'w')} thắng bằng chiếu hết!`,
+          type: 'success',
+        })
+      } else if (probe.isDraw()) {
+        playSuccessSound()
+        setToast({ message: drawReason(probe), type: 'info' })
+      } else if (probe.isCheck()) {
+        setToast({
+          message: `${colorName(probe.turn())} đang bị chiếu tướng!`,
+          type: 'error',
+        })
+      }
+    } catch {
+      // Premove không còn hợp lệ sau nước của đối thủ -> tự hủy êm ái
+    }
+  }, [premove, finished, aiThinking, settings.opponent, settings.playerColor, turn, game])
+
   function showToast(message: string, type: ToastType = 'info') {
     setToast({ message, type })
   }
@@ -277,6 +331,7 @@ function ChessPlay() {
     setResignedBy(null)
     setConfirmResign(false)
     setPendingPromotion(null)
+    setPremove(null)
     const history = next.history({ verbose: true })
     const last = history[history.length - 1]
     setLastMove(
@@ -293,6 +348,7 @@ function ChessPlay() {
     if (finished) return
     setResignedBy(settings.opponent === 'ai' ? settings.playerColor : turn)
     setConfirmResign(false)
+    setPremove(null)
     playCaptureSound()
   }
 
@@ -315,6 +371,7 @@ function ChessPlay() {
     setPendingPromotion(null)
     setConfirmResign(false)
     setManualFlip(false)
+    setPremove(null)
     setToast(null)
     closeNewGame()
   }
@@ -431,6 +488,17 @@ function ChessPlay() {
                   Máy đang nghĩ
                 </span>
               )}
+              {premove && !finished && (
+                <button
+                  type="button"
+                  className="pill pill-premove"
+                  onClick={() => setPremove(null)}
+                  title="Bấm hoặc chuột phải để hủy premove"
+                >
+                  Premove {premove.from}→{premove.to}
+                  <X size={12} weight="bold" aria-hidden="true" />
+                </button>
+              )}
               {finished && <span className="pill pill-jade">Đã kết thúc</span>}
             </div>
             <div className="play-board-actions">
@@ -468,6 +536,13 @@ function ChessPlay() {
               disabled={finished || aiThinking || !isPlayerTurn}
               orientation={orientation}
               lastMove={lastMove}
+              playerColor={
+                settings.opponent === 'ai' && !finished
+                  ? settings.playerColor
+                  : null
+              }
+              premove={premove}
+              onPremove={setPremove}
             />
             <div className="chess-captured">
               <span className="chess-captured-side">
@@ -508,8 +583,7 @@ function ChessPlay() {
                 : 'Trắng đi trước'}
             </span>
             <span className="board-shortcuts">
-              <kbd>←↑→↓</kbd> di chuyển · <kbd>Enter</kbd> chọn / đi ·{' '}
-              <kbd>U</kbd> hoàn tác
+              Kéo thả hoặc bấm · Chuột phải hủy premove · <kbd>U</kbd> hoàn tác
             </span>
           </div>
         </section>

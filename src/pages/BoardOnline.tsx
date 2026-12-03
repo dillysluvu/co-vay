@@ -12,7 +12,7 @@ import {
 } from '@phosphor-icons/react'
 import { Chess, type PieceSymbol, type Square } from 'chess.js'
 import { CaroBoard } from '../components/CaroBoard'
-import { ChessBoard } from '../components/ChessBoard'
+import { ChessBoard, type ChessPremove } from '../components/ChessBoard'
 import { ChessPiece } from '../components/ChessPiece'
 import { FriendsCard } from '../components/FriendsCard'
 import { ShogiBoard } from '../components/ShogiBoard'
@@ -129,6 +129,7 @@ export function BoardOnline({ code }: { code: string }) {
   )
   const [chessPromotion, setChessPromotion] =
     useState<ChessPromotion | null>(null)
+  const [chessPremove, setChessPremove] = useState<ChessPremove | null>(null)
   const [shogiPromotion, setShogiPromotion] =
     useState<ShogiPromotion | null>(null)
   const [dropType, setDropType] = useState<ShogiHandType | null>(null)
@@ -254,6 +255,38 @@ export function BoardOnline({ code }: { code: string }) {
 
   const winner = state ? resultActor(state) : null
   const result = state ? boardResultText(state) : null
+
+  useEffect(() => {
+    if (finished && chessPremove) setChessPremove(null)
+  }, [finished, chessPremove])
+
+  useEffect(() => {
+    if (!chessPremove || !canAct || !state || state.kind !== 'chess' || !chessGame) {
+      return
+    }
+    const queued = chessPremove
+    setChessPremove(null)
+
+    const probe = new Chess(chessGame.fen())
+    const piece = probe.get(queued.from)
+    const isPromo =
+      piece?.type === 'p' && (queued.to[1] === '8' || queued.to[1] === '1')
+    try {
+      probe.move(
+        isPromo
+          ? { from: queued.from, to: queued.to, promotion: 'q' }
+          : { from: queued.from, to: queued.to },
+      )
+      roomApi.play({
+        kind: 'chess-move',
+        from: queued.from,
+        to: queued.to,
+        promotion: isPromo ? 'q' : undefined,
+      })
+    } catch {
+      // Premove không còn hợp lệ sau nước của đối thủ
+    }
+  }, [chessPremove, canAct, state, chessGame, roomApi])
 
   function showToast(message: string, type: ToastType = 'info') {
     setToast({ message, type })
@@ -722,6 +755,15 @@ export function BoardOnline({ code }: { code: string }) {
           disabled={!canAct}
           orientation={isHost ? 'w' : 'b'}
           lastMove={state.lastMove as { from: Square; to: Square } | null}
+          playerColor={
+            !finished && room?.status === 'playing'
+              ? isHost
+                ? 'w'
+                : 'b'
+              : null
+          }
+          premove={chessPremove}
+          onPremove={setChessPremove}
         />
       )
     }

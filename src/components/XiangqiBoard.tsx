@@ -1,4 +1,12 @@
-import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  memo,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import {
   XQ_H,
   XQ_NAMES,
@@ -11,6 +19,7 @@ import {
   yOf,
   type XqBoard,
   type XqColor,
+  type XqPiece,
 } from '../lib/xiangqi'
 
 interface XiangqiBoardProps {
@@ -22,6 +31,14 @@ interface XiangqiBoardProps {
   lastMove?: { from: number; to: number } | null
   readOnly?: boolean
   ariaLabel?: string
+}
+
+interface XqDragState {
+  from: number
+  piece: XqPiece
+  size: number
+  initialX: number
+  initialY: number
 }
 
 const COLS = 'abcdefghi'
@@ -44,11 +61,23 @@ export const XiangqiBoard = memo(function XiangqiBoard({
 }: XiangqiBoardProps) {
   const [selected, setSelected] = useState<number | null>(null)
   const [focus, setFocus] = useState(indexOf(4, 7))
+  const [drag, setDrag] = useState<XqDragState | null>(null)
+  const [dragOver, setDragOver] = useState<number | null>(null)
+
+  const boardRef = useRef<HTMLDivElement | null>(null)
+  const ghostRef = useRef<HTMLDivElement | null>(null)
   const refs = useRef<Array<HTMLButtonElement | null>>([])
+  const suppressClickRef = useRef(false)
+  const dragCleanupRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
+    dragCleanupRef.current?.()
     setSelected(null)
+    setDrag(null)
+    setDragOver(null)
   }, [board])
+
+  useEffect(() => () => dragCleanupRef.current?.(), [])
 
   const targets = useMemo(
     () =>
@@ -65,6 +94,31 @@ export const XiangqiBoard = memo(function XiangqiBoard({
         : -1,
     [board, sideToMove],
   )
+
+  function indexFromPoint(clientX: number, clientY: number): number | null {
+    const el = boardRef.current
+    if (!el) return null
+    const rect = el.getBoundingClientRect()
+    if (
+      clientX < rect.left ||
+      clientX > rect.right ||
+      clientY < rect.top ||
+      clientY > rect.bottom
+    ) {
+      return null
+    }
+    const visX = Math.min(
+      XQ_W - 1,
+      Math.max(0, Math.floor(((clientX - rect.left) / rect.width) * XQ_W)),
+    )
+    const visY = Math.min(
+      XQ_H - 1,
+      Math.max(0, Math.floor(((clientY - rect.top) / rect.height) * XQ_H)),
+    )
+    return flipped
+      ? indexOf(XQ_W - 1 - visX, XQ_H - 1 - visY)
+      : indexOf(visX, visY)
+  }
 
   function activate(index: number) {
     if (readOnly || disabled) return
@@ -84,8 +138,105 @@ export const XiangqiBoard = memo(function XiangqiBoard({
     else setSelected(null)
   }
 
+  function handlePointerDown(
+    event: ReactPointerEvent<HTMLButtonElement>,
+    index: number,
+  ) {
+    if (readOnly || disabled) return
+    if (event.button !== 0) return
+
+    if (selected !== null && selected !== index && targets.has(index)) return
+    const piece = board[index]
+    if (!piece || piece.color !== sideToMove) return
+
+    const startX = event.clientX
+    const startY = event.clientY
+    const cellRect = event.currentTarget.getBoundingClientRect()
+    const size = Math.max(cellRect.width, cellRect.height)
+    const validSet = new Set<number>(legalMovesFrom(board, index))
+    const wasSelectedAtDown = selected === index
+
+    setSelected(index)
+    setFocus(index)
+
+    let started = false
+    let lastOver: number | null = index
+
+    const onMoveWin = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX
+      const dy = ev.clientY - startY
+      if (!started && Math.hypot(dx, dy) > 4) {
+        started = true
+        setDrag({
+          from: index,
+          piece,
+          size,
+          initialX: ev.clientX,
+          initialY: ev.clientY,
+        })
+        setDragOver(index)
+      }
+      if (!started) return
+
+      const ghost = ghostRef.current
+      if (ghost) {
+        ghost.style.transform = `translate3d(${ev.clientX - size / 2}px, ${ev.clientY - size / 2}px, 0) scale(1.1)`
+      }
+      const over = indexFromPoint(ev.clientX, ev.clientY)
+      if (over !== lastOver) {
+        lastOver = over
+        setDragOver(over)
+      }
+    }
+
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onMoveWin)
+      window.removeEventListener('pointerup', onUpWin)
+      window.removeEventListener('pointercancel', onCancelWin)
+      dragCleanupRef.current = null
+    }
+
+    const finish = (ev: PointerEvent, cancelled: boolean) => {
+      cleanup()
+      suppressClickRef.current = true
+      window.setTimeout(() => {
+        suppressClickRef.current = false
+      }, 0)
+
+      if (!started) {
+        if (!cancelled && wasSelectedAtDown) {
+          setSelected(null)
+        }
+        return
+      }
+
+      setDrag(null)
+      setDragOver(null)
+
+      if (cancelled) return
+      const dropIndex = indexFromPoint(ev.clientX, ev.clientY)
+      if (dropIndex !== null && dropIndex !== index && validSet.has(dropIndex)) {
+        onMove(index, dropIndex)
+        setSelected(null)
+      }
+    }
+
+    const onUpWin = (ev: PointerEvent) => finish(ev, false)
+    const onCancelWin = (ev: PointerEvent) => finish(ev, true)
+
+    dragCleanupRef.current?.()
+    dragCleanupRef.current = cleanup
+    window.addEventListener('pointermove', onMoveWin)
+    window.addEventListener('pointerup', onUpWin)
+    window.addEventListener('pointercancel', onCancelWin)
+  }
+
   function handleKey(event: KeyboardEvent<HTMLDivElement>) {
     if (readOnly) return
+    if (event.key === 'Escape') {
+      setSelected(null)
+      return
+    }
     const pos = displayPosition(focus, flipped)
     let x = pos.x
     let y = pos.y
@@ -104,7 +255,8 @@ export const XiangqiBoard = memo(function XiangqiBoard({
   return (
     <div className={`xq-frame ${flipped ? 'is-flipped' : ''}`}>
       <div
-        className="xq-board"
+        ref={boardRef}
+        className={`xq-board ${drag ? 'is-dragging' : ''}`}
         role="grid"
         aria-label={ariaLabel}
         onKeyDown={handleKey}
@@ -176,6 +328,8 @@ export const XiangqiBoard = memo(function XiangqiBoard({
           const isLast = lastMove?.from === index || lastMove?.to === index
           const isCheck = checkIndex === index
           const isTarget = targets.has(index)
+          const isDragSource = drag?.from === index
+          const isDragOver = dragOver === index && isTarget
           return (
             <button
               key={index}
@@ -188,6 +342,8 @@ export const XiangqiBoard = memo(function XiangqiBoard({
                 isLast ? 'is-last' : ''
               } ${isCheck ? 'is-check' : ''} ${
                 isTarget ? 'is-target' : ''
+              } ${isDragSource ? 'is-drag-source' : ''} ${
+                isDragOver ? 'is-drag-over' : ''
               }`}
               style={{
                 left: `${((pos.x + 0.5) / XQ_W) * 100}%`,
@@ -195,7 +351,9 @@ export const XiangqiBoard = memo(function XiangqiBoard({
               }}
               disabled={readOnly || disabled}
               tabIndex={focus === index ? 0 : -1}
+              onPointerDown={(event) => handlePointerDown(event, index)}
               onClick={() => {
+                if (suppressClickRef.current) return
                 setFocus(index)
                 activate(index)
               }}
@@ -229,6 +387,26 @@ export const XiangqiBoard = memo(function XiangqiBoard({
           )
         })}
       </div>
+
+      {drag && (
+        <div
+          ref={ghostRef}
+          className="board-drag-ghost"
+          style={{
+            width: drag.size,
+            height: drag.size,
+            transform: `translate3d(${drag.initialX - drag.size / 2}px, ${drag.initialY - drag.size / 2}px, 0) scale(1.1)`,
+          }}
+          aria-hidden="true"
+        >
+          <span className={`xq-disc is-${drag.piece.color}`}>
+            <span className="xq-disc-rim" />
+            <span className="xq-disc-char">
+              {XQ_SYMBOLS[drag.piece.color][drag.piece.type]}
+            </span>
+          </span>
+        </div>
+      )}
     </div>
   )
 })
