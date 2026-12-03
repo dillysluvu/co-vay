@@ -10,7 +10,7 @@ export function Footer() {
             <LogoMark size={34} />
             <span className="brand-text">
               <span className="brand-name">Kỳ Đạo</span>
-              <span className="brand-sub">Tĩnh tâm · Sáng nước</span>
+              <span className="brand-sub">Tĩnh trí · Định cục</span>
             </span>
           </a>
           <p>

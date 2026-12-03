@@ -14,6 +14,8 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
@@ -21,6 +23,7 @@ body {
   line-height: 1.65;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
   transition:
     background-color var(--duration-base) var(--ease-out),
     color var(--duration-base) var(--ease-out);
@@ -116,6 +119,13 @@ ol {
 .container-narrow {
   width: min(100% - 2 * var(--space-lg), var(--container-narrow));
   margin-inline: auto;
+}
+
+@media (max-width: 560px) {
+  .container,
+  .container-narrow {
+    width: min(100% - 24px, var(--container));
+  }
 }
 
 .sr-only {

@@ -3919,3 +3919,299 @@
   background: var(--bg);
   font-size: var(--text-xs);
 }
+
+
+/* =========================================================
+   Tối ưu trải nghiệm điện thoại (Touch & Mobile Layout)
+   ========================================================= */
+.chess-board,
+.xq-board,
+.shogi-board,
+.checkers-board {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.othello-board,
+.caro-board {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.site-footer {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.toast {
+  bottom: calc(18px + env(safe-area-inset-bottom));
+}
+
+@media (max-width: 760px) {
+  :root {
+    --header-height: 58px;
+  }
+
+  /* Tránh iOS Safari tự zoom khi nhập chữ */
+  input[type='text'],
+  input[type='search'],
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .mobile-nav {
+    max-height: calc(100dvh - var(--header-height));
+    padding: 10px 14px calc(18px + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+
+  .hero {
+    padding-block: 28px 28px;
+  }
+
+  .hero-grid {
+    gap: 24px;
+  }
+
+  .hero-copy h1 {
+    margin: 12px 0 14px;
+    font-size: clamp(2.15rem, 9.2vw, 2.85rem);
+    line-height: 1.04;
+  }
+
+  .hero-lead {
+    font-size: 0.96rem;
+    line-height: 1.62;
+  }
+
+  .hero-actions {
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .hero-actions .btn-lg {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: var(--text-sm);
+  }
+
+  .hero-meta {
+    gap: 8px 16px;
+    margin-top: 18px;
+  }
+
+  .hero-progress {
+    margin-top: 22px;
+  }
+
+  .kd-cabinet-list {
+    max-height: 340px;
+  }
+
+  /* Vào bàn cờ là thấy ngay bàn cờ trên màn hình điện thoại */
+  .play-hero {
+    padding-block: 18px 14px;
+    gap: 14px;
+  }
+
+  .play-hero h1 {
+    font-size: clamp(1.65rem, 7vw, 2.1rem);
+  }
+
+  .play-hero p {
+    font-size: var(--text-sm);
+  }
+
+  .play-hero-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .play-hero-actions .btn {
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: var(--text-xs);
+  }
+
+  .play-board-top {
+    gap: 8px;
+  }
+
+  .play-pills {
+    gap: 6px;
+  }
+
+  .play-pills .pill {
+    font-size: 0.7rem;
+    padding: 0 8px;
+  }
+
+  .board-footer,
+  .play-board-foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: 0.72rem;
+  }
+
+  .board-shortcuts {
+    display: none;
+  }
+
+  .othello-frame,
+  .checkers-frame {
+    padding: 8px;
+  }
+
+  .online-public-lobby {
+    padding: 16px;
+  }
+
+  .online-public-list {
+    grid-template-columns: 1fr;
+  }
+
+  .online-lobby-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .online-lobby-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .online-lobby-filters .path-tab {
+    flex: 0 0 auto;
+  }
+
+  .online-game-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .online-game-option {
+    padding: 8px 5px;
+  }
+
+  .online-game-option strong {
+    font-size: 0.76rem;
+  }
+
+  .online-game-option span {
+    display: none;
+  }
+
+  .online-card {
+    padding: 18px;
+  }
+
+  .online-invite-banner {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px;
+  }
+
+  .online-invite-actions {
+    justify-content: space-between;
+  }
+
+  .online-invite-actions .btn {
+    flex: 1;
+  }
+}
+
+@media (max-width: 520px) {
+  .caro-frame,
+  .chess-frame,
+  .xq-frame,
+  .shogi-frame,
+  .othello-frame,
+  .checkers-frame {
+    padding: 6px;
+    border-radius: var(--radius-sm);
+  }
+
+  .othello-col-labels {
+    padding-left: 14px;
+    font-size: 0.54rem;
+  }
+
+  .othello-board-row {
+    grid-template-columns: 12px minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .othello-row-labels {
+    font-size: 0.54rem;
+  }
+
+  .othello-hint {
+    font-size: 0.56rem;
+  }
+
+  .xq-disc-char {
+    font-size: clamp(0.76rem, 3.6vw, 1.2rem);
+  }
+
+  .player-cards {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .player-card {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .player-card .player-info span {
+    display: none;
+  }
+
+  .control-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .control-grid kbd {
+    display: none;
+  }
+
+  .friend-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .friend-actions {
+    margin-left: auto;
+  }
+
+  .online-public-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .online-public-row .btn {
+    width: 100%;
+  }
+
+  .hero-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hero-actions > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .toast {
+    right: 12px;
+    left: 12px;
+    max-width: none;
+  }
+}

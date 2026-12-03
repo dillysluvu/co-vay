@@ -310,7 +310,7 @@ function JanggiPlay() {
           <h1>Chơi Janggi.</h1>
           <p>
             Không sông giới, quân bát giác theo cấp bậc, đường chéo cung cho Xe
-            và Pháo, Tượng sải 2×3. Kéo thả mượt 144Hz với engine Rust WASM.
+            và Pháo, Tượng sải 2×3 và quyền bỏ lượt Han-su.
           </p>
         </div>
         <div className="play-hero-actions">
@@ -402,7 +402,7 @@ function JanggiPlay() {
                     ? 'Người chơi 1'
                     : settings.playerColor === 'c'
                       ? 'Bạn'
-                      : 'Máy (WASM)'}
+                      : 'Máy'}
                 </strong>
                 <span>Cho (Xanh) · đi trước</span>
               </div>
@@ -420,7 +420,7 @@ function JanggiPlay() {
                     ? 'Người chơi 2'
                     : settings.playerColor === 'h'
                       ? 'Bạn'
-                      : 'Máy (WASM)'}
+                      : 'Máy'}
                 </strong>
                 <span>Han (Đỏ)</span>
               </div>

@@ -396,7 +396,7 @@ function CheckersPlay() {
           <h1>Chơi Cờ Đam.</h1>
           <p>
             Đi chéo trên ô tối, luật bắt quân bắt buộc, nhảy ăn liên hoàn và
-            phong Vua. Kéo thả mượt 144Hz cùng engine Rust WASM ba mức độ.
+            phong Vua đi lùi tự do.
           </p>
         </div>
         <div className="play-hero-actions">
@@ -493,7 +493,7 @@ function CheckersPlay() {
                     ? 'Người chơi 1'
                     : settings.playerColor === 'r'
                       ? 'Bạn'
-                      : 'Máy (WASM)'}
+                      : 'Máy'}
                 </strong>
                 <span>Quân Đỏ · đi trước</span>
               </div>
@@ -511,7 +511,7 @@ function CheckersPlay() {
                     ? 'Người chơi 2'
                     : settings.playerColor === 'w'
                       ? 'Bạn'
-                      : 'Máy (WASM)'}
+                      : 'Máy'}
                 </strong>
                 <span>Quân Trắng</span>
               </div>

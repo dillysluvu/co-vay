@@ -115,7 +115,7 @@ export function Games() {
               <span className="games-hero-seal-main">棋</span>
               <span className="games-hero-seal-bottom">ĐẠO</span>
             </div>
-            <span className="games-hero-note">tĩnh tâm · sáng nước</span>
+            <span className="games-hero-note">tĩnh trí · định cục</span>
           </div>
         </div>
       </section>

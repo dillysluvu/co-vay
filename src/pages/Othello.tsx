@@ -362,8 +362,8 @@ function OthelloPlay() {
           <span className="eyebrow">Othello · Cờ Lật 8×8</span>
           <h1>Chơi Othello.</h1>
           <p>
-            Kẹp và lật quân đối phương theo tám hướng. Engine Rust WASM bitboard
-            ba mức độ, tự động xử lý Pass và giải tàn cuộc chính xác.
+            Kẹp và lật quân đối phương theo tám hướng, tranh đoạt bốn góc bàn
+            cờ và giải tàn cuộc chính xác.
           </p>
         </div>
         <div className="play-hero-actions">
@@ -456,7 +456,7 @@ function OthelloPlay() {
                     ? 'Người chơi 1'
                     : settings.playerColor === OTHELLO_BLACK
                       ? 'Bạn'
-                      : 'Máy (WASM)'}
+                      : 'Máy'}
                 </strong>
                 <span>Quân Đen · đi trước</span>
               </div>
@@ -474,7 +474,7 @@ function OthelloPlay() {
                     ? 'Người chơi 2'
                     : settings.playerColor === OTHELLO_WHITE
                       ? 'Bạn'
-                      : 'Máy (WASM)'}
+                      : 'Máy'}
                 </strong>
                 <span>Quân Trắng</span>
               </div>

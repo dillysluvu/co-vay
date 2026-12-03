@@ -118,7 +118,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     tagline: 'Năm quân trên một đường',
     shortNote: '15×15 · năm quân',
     description:
-      'Bàn 15×15. Ai nối được năm quân liên tiếp trước sẽ thắng. Engine Rust WASM biết chặn bốn, mở ba và tạo đòn đôi.',
+      'Bàn 15×15. Ai nối được năm quân liên tiếp trước sẽ thắng. AI biết chặn bốn, mở ba và tạo đòn đôi sắc bén.',
     category: 'territory',
     accent: 'amber',
     icon: GridFour,
@@ -140,7 +140,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     tagline: 'Chiếu hết trong im lặng',
     shortNote: '8×8 · kéo thả & premove',
     description:
-      'Luật FIDE đầy đủ, kéo thả 144Hz và premove kiểu Chess.com. Engine Rust WASM alpha-beta sâu kèm quiescence.',
+      'Luật FIDE đầy đủ, hỗ trợ kéo thả mượt và premove đặt trước nước đi. AI ba mức độ tính sâu đến tàn cuộc.',
     category: 'checkmate',
     accent: 'slate',
     icon: Horse,
@@ -228,7 +228,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     tagline: 'Một phút học luật, cả đời rèn góc',
     shortNote: '8×8 · cờ lật',
     description:
-      'Cờ Lật 8×8 nhịp nhanh: kẹp và lật quân đối thủ theo 8 hướng, tranh đoạt bốn ô góc và đảo ngược tỷ số ở tàn cuộc. Tăng tốc bằng Rust WASM bitboard.',
+      'Cờ Lật 8×8 nhịp nhanh: kẹp và lật quân đối thủ theo 8 hướng, tranh đoạt bốn ô góc và đảo ngược tỷ số ở tàn cuộc.',
     category: 'territory',
     accent: 'jade',
     icon: Swap,
@@ -250,7 +250,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     tagline: 'Nhảy liên hoàn, phong Vua lật ngược',
     shortNote: '8×8 · ăn liên hoàn',
     description:
-      'Checkers 8×8 trên 32 ô tối: ăn quân bắt buộc, nhảy chuỗi nhiều quân trong một lượt và phong Vua đi lùi tự do. Kéo thả 144Hz với Rust WASM.',
+      'Checkers 8×8 trên 32 ô tối: ăn quân bắt buộc, nhảy chuỗi nhiều quân trong một lượt và phong Vua đi lùi tự do.',
     category: 'checkmate',
     accent: 'amber',
     icon: CirclesFour,

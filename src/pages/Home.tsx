@@ -67,14 +67,13 @@ export function Home() {
           <div className="hero-copy">
             <span className="eyebrow">Kỳ Đạo</span>
             <h1>
-              Tĩnh một nước cờ.
+              Lấy tĩnh chế động.
               <br />
-              <em>Sáng cả thế cục.</em>
+              <em>Lấy trí định cục.</em>
             </h1>
             <p className="hero-lead">
-              Cờ vây, caro, cờ vua, cờ tướng, shogi, cờ úp, othello, cờ đam và
-              janggi — tất cả trong một không gian tĩnh tại. Học luật bằng thế
-              cờ tương tác, đấu AI Rust WASM mượt mà, không cần tài khoản.
+              Học qua thế cờ thật, so tài cùng máy hoặc kỳ hữu trực tuyến — mở
+              bàn là chơi ngay.
             </p>
 
             <div className="hero-actions">
