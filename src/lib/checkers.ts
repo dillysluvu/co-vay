@@ -404,16 +404,18 @@ export function chooseCheckersMove(
   const depth = level === 'medium' ? 3 : 5
   let bestMove = moves[0]
   let bestScore = -Infinity
+  let alpha = -Infinity
 
   for (const mv of moves) {
     const next = applyFullMove(board, mv)
-    const score =
-      -negamax(next, otherColor(aiColor), depth - 1, -Infinity, -bestScore) +
-      Math.random() * (level === 'medium' ? 8 : 2)
+    const raw = -negamax(next, otherColor(aiColor), depth - 1, -Infinity, -alpha)
+    const jitter = level === 'medium' ? 8 : 1
+    const score = raw > alpha ? raw + Math.random() * jitter : raw
     if (score > bestScore) {
       bestScore = score
       bestMove = mv
     }
+    if (raw > alpha) alpha = raw
   }
   return bestMove
 }

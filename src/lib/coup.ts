@@ -419,6 +419,7 @@ export function chooseCoUpMove(
   const depth = level === 'casual' ? 2 : 3
   let bestMove = moves[0]
   let bestScore = -Infinity
+  let alpha = -Infinity
 
   moves.sort((a, b) => {
     const sa = (a.captured ? 500 : 0) + (a.revealed ? 40 : 0)
@@ -428,13 +429,14 @@ export function chooseCoUpMove(
 
   for (const mv of moves) {
     const { board: next } = applyCoUpMove(board, mv.from, mv.to)
-    const score =
-      -negamax(next, otherColor(aiColor), depth - 1, -Infinity, -bestScore) +
-      Math.random() * (level === 'casual' ? 14 : 3)
+    const raw = -negamax(next, otherColor(aiColor), depth - 1, -Infinity, -alpha)
+    const jitter = level === 'casual' ? 14 : 2
+    const score = raw > alpha ? raw + Math.random() * jitter : raw
     if (score > bestScore) {
       bestScore = score
       bestMove = mv
     }
+    if (raw > alpha) alpha = raw
   }
   return bestMove
 }

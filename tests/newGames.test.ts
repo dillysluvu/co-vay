@@ -48,18 +48,16 @@ describe('Othello engine', () => {
     expect(countDiscs(applied!.board)).toEqual({ black: 4, white: 1, empty: 59 })
   })
 
-  it('AI chọn góc khi góc trống hợp lệ', () => {
+  it('AI chọn góc khi góc trống hợp lệ và bị đe dọa', () => {
     const board = new Int8Array(64)
     board[oIdx(1, 0)] = OTHELLO_WHITE
     board[oIdx(2, 0)] = OTHELLO_BLACK
+    board[oIdx(0, 1)] = OTHELLO_BLACK
+    board[oIdx(0, 2)] = OTHELLO_WHITE
     board[oIdx(3, 3)] = OTHELLO_WHITE
     board[oIdx(4, 3)] = OTHELLO_BLACK
     board[oIdx(3, 4)] = OTHELLO_BLACK
     board[oIdx(4, 4)] = OTHELLO_WHITE
-    board[oIdx(5, 5)] = OTHELLO_WHITE
-    board[oIdx(5, 4)] = OTHELLO_WHITE
-    board[oIdx(4, 5)] = OTHELLO_WHITE
-    board[oIdx(6, 5)] = OTHELLO_WHITE
     expect(chooseOthelloMove(board, OTHELLO_BLACK, 'hard')).toBe(oIdx(0, 0))
   })
 })

@@ -421,6 +421,7 @@ export function chooseJanggiMove(
   const depth = level === 'medium' ? 2 : 3
   let bestMove = moves[0]
   let bestScore = -Infinity
+  let alpha = -Infinity
 
   moves.sort((a, b) => {
     const sa = a.captured ? VALUE[a.captured.type] : 0
@@ -430,13 +431,14 @@ export function chooseJanggiMove(
 
   for (const mv of moves) {
     const next = applyJanggiMove(board, mv.from, mv.to)
-    const score =
-      -negamax(next, otherColor(aiColor), depth - 1, -Infinity, -bestScore) +
-      Math.random() * (level === 'medium' ? 14 : 3)
+    const raw = -negamax(next, otherColor(aiColor), depth - 1, -Infinity, -alpha)
+    const jitter = level === 'medium' ? 14 : 2
+    const score = raw > alpha ? raw + Math.random() * jitter : raw
     if (score > bestScore) {
       bestScore = score
       bestMove = mv
     }
+    if (raw > alpha) alpha = raw
   }
   return bestMove
 }

@@ -2,22 +2,35 @@ import { useState } from 'react'
 import {
   Check,
   Copy,
+  LinkSimple,
   PaperPlaneTilt,
+  PencilSimple,
+  Sword,
   Trash,
   UserPlus,
   UsersThree,
+  X,
 } from '@phosphor-icons/react'
 import {
+  friendAddLink,
   friendInviteText,
   genericInviteText,
   useFriends,
   type Friend,
 } from '../lib/friends'
+import type { FriendPresence } from '../hooks/useSocialNetwork'
+import { GAME_BY_ID } from '../lib/catalog'
+import type { OnlineGameKind } from '../lib/online'
 
 type ToastType = 'info' | 'success' | 'error'
 
 interface FriendsCardProps {
   roomCode?: string
+  displayName?: string
+  gameKind?: OnlineGameKind | null
+  isFriendOnline?: (code: string) => FriendPresence | null
+  onChallengeFriend?: (friend: Friend) => void
+  onSendDirectInvite?: (friend: Friend) => boolean
   onToast?: (message: string, type?: ToastType) => void
 }
 
@@ -29,19 +42,47 @@ async function copyText(value: string): Promise<void> {
   }
 }
 
-export function FriendsCard({ roomCode, onToast }: FriendsCardProps) {
-  const { friends, myCode, add, remove } = useFriends()
+export function FriendsCard({
+  roomCode,
+  displayName,
+  isFriendOnline,
+  onChallengeFriend,
+  onSendDirectInvite,
+  onToast,
+}: FriendsCardProps) {
+  const { friends, myCode, add, remove, rename } = useFriends()
   const [nameDraft, setNameDraft] = useState('')
   const [codeDraft, setCodeDraft] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [copiedCode, setCopiedCode] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
   const [invitedCode, setInvitedCode] = useState<string | null>(null)
+  const [editingCode, setEditingCode] = useState<string | null>(null)
+  const [editDraft, setEditDraft] = useState('')
+
+  const onlineCount = isFriendOnline
+    ? friends.filter((f) => Boolean(isFriendOnline(f.code))).length
+    : 0
+
+  const sortedFriends = [...friends].sort((a, b) => {
+    const ao = isFriendOnline?.(a.code) ? 1 : 0
+    const bo = isFriendOnline?.(b.code) ? 1 : 0
+    if (ao !== bo) return bo - ao
+    return a.name.localeCompare(b.name, 'vi')
+  })
 
   async function handleCopyCode() {
     await copyText(myCode)
     setCopiedCode(true)
     window.setTimeout(() => setCopiedCode(false), 1600)
     onToast?.('Đã sao chép mã kết bạn của bạn.', 'success')
+  }
+
+  async function handleCopyLink() {
+    await copyText(friendAddLink(myCode, displayName))
+    setCopiedLink(true)
+    window.setTimeout(() => setCopiedLink(false), 1600)
+    onToast?.('Đã sao chép link kết bạn 1 chạm.', 'success')
   }
 
   function handleAdd(event: React.FormEvent) {
@@ -59,30 +100,60 @@ export function FriendsCard({ roomCode, onToast }: FriendsCardProps) {
 
   async function invite(friend: Friend) {
     if (!roomCode) return
-    await copyText(friendInviteText(friend, roomCode))
+    const sentLive = onSendDirectInvite?.(friend) ?? false
+    if (!sentLive) {
+      await copyText(friendInviteText(friend, roomCode))
+    }
     setInvitedCode(friend.code)
     window.setTimeout(() => setInvitedCode(null), 1800)
-    onToast?.(`Đã sao chép lời mời cho ${friend.name}.`, 'success')
+    onToast?.(
+      sentLive
+        ? `Đã gửi lời mời trực tiếp tới ${friend.name}!`
+        : `Đã sao chép lời mời cho ${friend.name}.`,
+      'success',
+    )
   }
 
   async function inviteAll() {
     if (!roomCode) return
+    let liveCount = 0
+    if (onSendDirectInvite && isFriendOnline) {
+      for (const f of friends) {
+        if (isFriendOnline(f.code) && onSendDirectInvite(f)) {
+          liveCount += 1
+        }
+      }
+    }
     await copyText(genericInviteText(roomCode))
-    onToast?.('Đã sao chép link mời cho bạn bè.', 'success')
+    onToast?.(
+      liveCount > 0
+        ? `Đã gửi mời trực tiếp tới ${liveCount} bạn đang online và sao chép link phòng.`
+        : 'Đã sao chép link mời cho bạn bè.',
+      'success',
+    )
+  }
+
+  function saveRename(code: string) {
+    if (rename(code, editDraft)) {
+      onToast?.('Đã cập nhật tên bạn bè.', 'success')
+    }
+    setEditingCode(null)
   }
 
   return (
     <section className="card friends-card" aria-labelledby="friends-title">
       <div className="friends-head">
         <div>
-          <span className="eyebrow">Bạn bè</span>
+          <span className="eyebrow">
+            Bạn bè{onlineCount > 0 ? ` · ${onlineCount} đang online` : ''}
+          </span>
           <h2 id="friends-title">
-            {roomCode ? 'Mời bạn vào phòng' : 'Danh sách bạn bè'}
+            {roomCode ? 'Mời bạn vào phòng' : 'Danh sách bạn bè & Thách đấu'}
           </h2>
           <p>
             {roomCode
-              ? 'Chọn một người để sao chép lời mời kèm mã phòng.'
-              : 'Lưu mã kết bạn để lần sau mời bạn nhanh hơn.'}
+              ? 'Gửi lời mời trực tiếp tới bạn đang online hoặc sao chép link vào phòng.'
+              : 'Theo dõi bạn bè đang trực tuyến và bấm Thách đấu để mở phòng ngay.'}
           </p>
         </div>
         <span className="friends-icon">
@@ -101,7 +172,7 @@ export function FriendsCard({ roomCode, onToast }: FriendsCardProps) {
                 className="icon-btn"
                 onClick={handleCopyCode}
                 aria-label="Sao chép mã kết bạn"
-                title="Sao chép mã kết bạn"
+                title="Sao chép mã"
               >
                 {copiedCode ? (
                   <Check size={17} weight="bold" aria-hidden="true" />
@@ -109,10 +180,23 @@ export function FriendsCard({ roomCode, onToast }: FriendsCardProps) {
                   <Copy size={17} aria-hidden="true" />
                 )}
               </button>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={handleCopyLink}
+                aria-label="Sao chép link kết bạn 1 chạm"
+                title="Sao chép link kết bạn"
+              >
+                {copiedLink ? (
+                  <Check size={17} weight="bold" aria-hidden="true" />
+                ) : (
+                  <LinkSimple size={17} aria-hidden="true" />
+                )}
+              </button>
             </div>
             <p className="friends-hint">
-              Gửi mã này cho bạn qua tin nhắn. Mã chỉ dùng để lưu vào danh sách
-              trên trình duyệt — không cần đăng ký.
+              Gửi mã hoặc link kết bạn — bạn bè mở link sẽ kết bạn chỉ với 1 chạm,
+              không cần tài khoản.
             </p>
           </div>
 
@@ -146,7 +230,10 @@ export function FriendsCard({ roomCode, onToast }: FriendsCardProps) {
 
         <div>
           <div className="friend-list-head">
-            <span>Bạn bè · {friends.length}</span>
+            <span>
+              Bạn bè · {friends.length}
+              {onlineCount > 0 ? ` (${onlineCount} online)` : ''}
+            </span>
             {roomCode && friends.length > 0 && (
               <button type="button" className="text-link" onClick={inviteAll}>
                 <PaperPlaneTilt size={14} aria-hidden="true" />
@@ -154,65 +241,154 @@ export function FriendsCard({ roomCode, onToast }: FriendsCardProps) {
               </button>
             )}
           </div>
-          {friends.length === 0 ? (
+          {sortedFriends.length === 0 ? (
             <p className="friend-empty">
-              Chưa có ai trong danh sách. Thêm bạn bằng mã ở bên cạnh, rồi mời
-              họ khi mở phòng.
+              Chưa có ai trong danh sách. Thêm bạn bằng mã ở bên cạnh hoặc nhấn
+              “Kết bạn” sau khi đấu online cùng nhau.
             </p>
           ) : (
             <ul className="friend-list">
-              {friends.map((friend) => (
-                <li className="friend-row" key={friend.code}>
-                  <span className="friend-avatar" aria-hidden="true">
-                    {friend.name.charAt(0).toUpperCase()}
-                  </span>
-                  <div className="friend-info">
-                    <div className="friend-name">{friend.name}</div>
-                    <div className="friend-code-small">{friend.code}</div>
-                  </div>
-                  <div className="friend-actions">
-                    {roomCode && (
-                      <button
-                        type="button"
-                        className="icon-btn"
-                        onClick={() => invite(friend)}
-                        aria-label={`Mời ${friend.name}`}
-                        title={`Mời ${friend.name}`}
-                      >
-                        {invitedCode === friend.code ? (
-                          <Check size={16} weight="bold" aria-hidden="true" />
+              {sortedFriends.map((friend) => {
+                const presence = isFriendOnline?.(friend.code) ?? null
+                const isEditing = editingCode === friend.code
+                const playingLabel = presence?.gameKind
+                  ? GAME_BY_ID[presence.gameKind]?.name
+                  : null
+
+                return (
+                  <li
+                    className={`friend-row ${presence ? 'is-online' : ''}`}
+                    key={friend.code}
+                  >
+                    <span className="friend-avatar" aria-hidden="true">
+                      {friend.name.charAt(0).toUpperCase()}
+                      <span
+                        className={`friend-status-dot ${presence ? 'is-online' : ''}`}
+                      />
+                    </span>
+                    <div className="friend-info">
+                      {isEditing ? (
+                        <form
+                          className="friend-rename-form"
+                          onSubmit={(ev) => {
+                            ev.preventDefault()
+                            saveRename(friend.code)
+                          }}
+                        >
+                          <input
+                            type="text"
+                            value={editDraft}
+                            onChange={(ev) => setEditDraft(ev.target.value)}
+                            maxLength={24}
+                            autoFocus
+                          />
+                          <button
+                            type="submit"
+                            className="icon-btn"
+                            aria-label="Lưu tên"
+                          >
+                            <Check size={14} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            onClick={() => setEditingCode(null)}
+                            aria-label="Hủy sửa"
+                          >
+                            <X size={14} aria-hidden="true" />
+                          </button>
+                        </form>
+                      ) : (
+                        <>
+                          <div className="friend-name">{friend.name}</div>
+                          <div className="friend-code-small">
+                            {presence ? (
+                              <span className="friend-live-text">
+                                {playingLabel
+                                  ? `Đang ở bàn ${playingLabel}`
+                                  : 'Đang trực tuyến'}
+                              </span>
+                            ) : (
+                              friend.code
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                    {!isEditing && (
+                      <div className="friend-actions">
+                        {roomCode ? (
+                          <button
+                            type="button"
+                            className={`btn btn-sm ${presence ? 'btn-primary' : 'btn-secondary'}`}
+                            onClick={() => invite(friend)}
+                            title={
+                              presence
+                                ? `Gửi lời mời trực tiếp tới ${friend.name}`
+                                : `Sao chép lời mời cho ${friend.name}`
+                            }
+                          >
+                            {invitedCode === friend.code ? (
+                              <Check size={14} weight="bold" aria-hidden="true" />
+                            ) : (
+                              <PaperPlaneTilt size={14} aria-hidden="true" />
+                            )}
+                            {presence ? 'Mời ngay' : 'Copy mời'}
+                          </button>
                         ) : (
-                          <PaperPlaneTilt size={16} aria-hidden="true" />
+                          onChallengeFriend && (
+                            <button
+                              type="button"
+                              className={`btn btn-sm ${presence ? 'btn-primary' : 'btn-secondary'}`}
+                              onClick={() => onChallengeFriend(friend)}
+                              title={`Tạo phòng & thách đấu ${friend.name}`}
+                            >
+                              <Sword size={14} aria-hidden="true" />
+                              Thách đấu
+                            </button>
+                          )
                         )}
-                      </button>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          onClick={() => {
+                            setEditingCode(friend.code)
+                            setEditDraft(friend.name)
+                          }}
+                          aria-label={`Đổi tên ${friend.name}`}
+                          title="Đổi biệt danh"
+                        >
+                          <PencilSimple size={15} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn danger-text"
+                          onClick={() => {
+                            remove(friend.code)
+                            onToast?.(`Đã xóa ${friend.name} khỏi danh sách.`, 'info')
+                          }}
+                          aria-label={`Xóa ${friend.name}`}
+                          title={`Xóa ${friend.name}`}
+                        >
+                          <Trash size={15} aria-hidden="true" />
+                        </button>
+                      </div>
                     )}
-                    <button
-                      type="button"
-                      className="icon-btn danger-text"
-                      onClick={() => {
-                        remove(friend.code)
-                        onToast?.(`Đã xóa ${friend.name} khỏi danh sách.`, 'info')
-                      }}
-                      aria-label={`Xóa ${friend.name}`}
-                      title={`Xóa ${friend.name}`}
-                    >
-                      <Trash size={15} aria-hidden="true" />
-                    </button>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                )
+              })}
             </ul>
           )}
 
           {roomCode ? (
             <p className="friend-invite-note">
-              Lời mời sẽ kèm mã phòng <strong>{roomCode}</strong> và đường link
-              vào thẳng bàn cờ.
+              Bạn đang online sẽ nhận thông báo vào thẳng phòng{' '}
+              <strong>{roomCode}</strong> ngay lập tức.
             </p>
           ) : (
             <p className="friend-invite-note">
-              Khi tạo phòng online, danh sách này sẽ hiện nút mời kèm mã phòng
-              để bạn chỉ cần một lần bấm.
+              Bấm <strong>Thách đấu</strong> để mở phòng ngay cho bộ môn đang chọn
+              và gửi lời mời trực tiếp tới bạn bè.
             </p>
           )}
         </div>

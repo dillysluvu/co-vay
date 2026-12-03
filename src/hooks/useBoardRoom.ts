@@ -13,18 +13,22 @@ import {
   brokerForCode,
   createBoardRoom,
   hashKey,
+  lobbyTopic,
   makeActionId,
   normalizeRoomCode,
+  readRoomOptions,
   roomTopic,
   type BoardActionMessage,
   type BoardRoomState,
   type JoinMessage,
+  type LobbyRoomListing,
   type PresenceMessage,
   type SignalMessage,
 } from '../lib/online'
+import { getMyFriendCode } from '../lib/friends'
 
 export interface BoardRoomSignal {
-  type: 'error' | 'info' | 'full' | 'joined'
+  type: 'error' | 'info' | 'full' | 'joined' | 'rematch-request'
   message?: string
   ts: number
 }
@@ -49,6 +53,7 @@ export interface BoardRoomApi {
   play: (action: BoardAction) => void
   resign: () => void
   rematch: () => void
+  requestRematch: () => void
   closeRoom: () => void
   leave: () => void
 }
@@ -103,6 +108,32 @@ export function useBoardRoom(
   const joinTopic = normalizedCode ? roomTopic(normalizedCode, 'join') : ''
   const actionTopic = normalizedCode ? roomTopic(normalizedCode, 'action') : ''
   const signalTopic = normalizedCode ? roomTopic(normalizedCode, 'signal') : ''
+  const pubLobbyTopic = normalizedCode ? lobbyTopic(normalizedCode) : ''
+
+  const syncLobbyListing = useCallback(
+    (next: BoardRoomState) => {
+      const client = clientRef.current
+      if (!client || !pubLobbyTopic) return
+      if (next.isPublic && next.status === 'waiting' && !next.guestOnline) {
+        const listing: LobbyRoomListing = {
+          v: 1,
+          code: next.code,
+          kind: next.kind,
+          hostName: next.hostName,
+          hostFriendCode: next.hostFriendCode,
+          createdAt: next.createdAt,
+          updatedAt: Date.now(),
+        }
+        client.publish(pubLobbyTopic, JSON.stringify(listing), {
+          qos: 0,
+          retain: true,
+        })
+      } else if (next.isPublic) {
+        client.publish(pubLobbyTopic, '', { qos: 0, retain: true })
+      }
+    },
+    [pubLobbyTopic],
+  )
 
   const publishState = useCallback(
     (next: BoardRoomState) => {
@@ -112,8 +143,9 @@ export function useBoardRoom(
         qos: 1,
         retain: true,
       })
+      syncLobbyListing(next)
     },
-    [stateTopic],
+    [stateTopic, syncLobbyListing],
   )
 
   const publishPresence = useCallback(
@@ -150,6 +182,7 @@ export function useBoardRoom(
         type: 'join',
         from: clientId,
         name: displayName,
+        friendCode: getMyFriendCode(),
         ts: Date.now(),
       }
       client.publish(joinTopic, JSON.stringify(payload), {
@@ -271,13 +304,34 @@ export function useBoardRoom(
     commitHostState(next)
   }, [commitHostState, kind])
 
+  const requestRematch = useCallback(() => {
+    const current = roomRef.current
+    if (!current) return
+    if (roleRef.current === 'host') {
+      rematch()
+      return
+    }
+    if (roleRef.current === 'guest') {
+      sendSignal(
+        current.hostId,
+        'rematch-request',
+        `${current.guestName || 'Khách'} muốn tái đấu!`,
+      )
+      setNotice('Đã gửi yêu cầu tái đấu tới chủ phòng.')
+    }
+  }, [rematch, sendSignal])
+
   const closeRoom = useCallback(() => {
     const client = clientRef.current
     const current = roomRef.current
     if (roleRef.current === 'host' && client && current) {
       client.publish(stateTopic, '', { qos: 1, retain: true })
+      if (pubLobbyTopic) {
+        client.publish(pubLobbyTopic, '', { qos: 0, retain: true })
+      }
       if (normalizedCode) {
         window.localStorage.removeItem(`covy.online.host.${normalizedCode}`)
+        window.localStorage.removeItem(`covy.online.opts.${normalizedCode}`)
       }
     }
     if (client) client.end(true)
@@ -287,7 +341,7 @@ export function useBoardRoom(
     setRole(null)
     setRoom(null)
     setConnection('closed')
-  }, [normalizedCode, stateTopic])
+  }, [normalizedCode, pubLobbyTopic, stateTopic])
 
   const leave = useCallback(() => {
     publishPresence('offline')
@@ -509,10 +563,14 @@ export function useBoardRoom(
       if (current.guestId === parsed.from) {
         peerLastSeenRef.current = now
         setPeerOnline(true)
+        const shouldAutoStart =
+          current.status === 'waiting' && Boolean(current.autoStart)
         const next: BoardRoomState = {
           ...current,
           guestName: parsed.name || current.guestName,
+          guestFriendCode: parsed.friendCode || current.guestFriendCode,
           guestOnline: true,
+          status: shouldAutoStart ? 'playing' : current.status,
           updatedAt: now,
           seq: current.seq + 1,
         }
@@ -526,16 +584,24 @@ export function useBoardRoom(
       ) {
         peerLastSeenRef.current = now
         setPeerOnline(true)
+        const shouldAutoStart =
+          current.status === 'waiting' && Boolean(current.autoStart)
         const next: BoardRoomState = {
           ...current,
           guestId: parsed.from,
           guestName: parsed.name,
+          guestFriendCode: parsed.friendCode ?? null,
           guestOnline: true,
+          status: shouldAutoStart ? 'playing' : current.status,
           updatedAt: now,
           seq: current.seq + 1,
         }
         commitHostState(next)
-        sendSignal(parsed.from, 'joined', 'Đã vào phòng.')
+        sendSignal(
+          parsed.from,
+          'joined',
+          shouldAutoStart ? 'Đã ghép trận! Ván đấu bắt đầu.' : 'Đã vào phòng.',
+        )
         return
       }
       sendSignal(parsed.from, 'full', 'Phòng đã đủ người.')
@@ -581,23 +647,28 @@ export function useBoardRoom(
       setError(null)
       client.subscribe(stateTopic, { qos: 1 })
       client.subscribe(presenceTopic, { qos: 1 })
+      client.subscribe(signalTopic, { qos: 1 })
       if (hostKeyHash) {
         client.subscribe(joinTopic, { qos: 1 })
         client.subscribe(actionTopic, { qos: 1 })
-      } else {
-        client.subscribe(signalTopic, { qos: 1 })
       }
       publishPresence('online')
 
       window.setTimeout(() => {
         if (cancelledRef.current || stateReceivedRef.current) return
         if (hostKeyHash) {
+          const opts = readRoomOptions(normalizedCode)
           const created = createBoardRoom(
             normalizedCode,
             clientId,
             name.trim() || 'Chủ phòng',
             hostKeyHash,
             kind,
+            {
+              hostFriendCode: getMyFriendCode(),
+              isPublic: opts.isPublic,
+              autoStart: opts.autoStart,
+            },
           )
           stateReceivedRef.current = true
           roleRef.current = 'host'
@@ -639,6 +710,9 @@ export function useBoardRoom(
     const heartbeat = window.setInterval(() => {
       if (cancelledRef.current) return
       publishPresence('ping')
+      if (roleRef.current === 'host' && roomRef.current) {
+        syncLobbyListing(roomRef.current)
+      }
       const last = peerLastSeenRef.current
       if (last > 0 && Date.now() - last > 20000) {
         setPeerOnline(false)
@@ -651,6 +725,9 @@ export function useBoardRoom(
     return () => {
       cancelledRef.current = true
       window.clearInterval(heartbeat)
+      if (roleRef.current === 'host' && pubLobbyTopic && roomRef.current?.isPublic) {
+        client.publish(pubLobbyTopic, '', { qos: 0, retain: true })
+      }
       publishPresence('offline')
       client.end(true)
       clientRef.current = null
@@ -688,6 +765,7 @@ export function useBoardRoom(
     play,
     resign,
     rematch,
+    requestRematch,
     closeRoom,
     leave,
   }

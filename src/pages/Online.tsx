@@ -1,17 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
+  Broadcast,
   CheckCircle,
   Flag,
   GameController,
+  GlobeHemisphereWest,
   HandPointing,
   Info,
+  Lightning,
+  Lock,
   ShareNetwork,
   SpeakerHigh,
   SpeakerSlash,
   Trophy,
+  UserPlus,
   UsersThree,
   WarningCircle,
+  X,
 } from '@phosphor-icons/react'
 import { Board } from '../components/Board'
 import { FriendsCard } from '../components/FriendsCard'
@@ -31,13 +37,16 @@ import {
   normalizeRoomCode,
   onlineLink,
   resultLabel,
+  saveRoomOptions,
   scoreText,
 } from '../lib/online'
 import type { OnlineGameKind, RoomState } from '../lib/online'
 import { BOARD_GAME_INFO } from '../lib/onlineBoard'
-import { getLastGame, setLastGame } from '../lib/catalog'
+import { GAME_BY_ID, getLastGame, setLastGame } from '../lib/catalog'
 import { BoardOnline } from './BoardOnline'
 import { useOnlineRoom, type OnlineSignal } from '../hooks/useOnlineRoom'
+import { useSocialNetwork } from '../hooks/useSocialNetwork'
+import { addFriend, hasFriend, useFriends, type Friend } from '../lib/friends'
 import { playCaptureSound, playInvalidSound, playStoneSound, playSuccessSound, setSoundEnabled } from '../lib/sound'
 import { readString, writeString } from '../lib/storage'
 
@@ -49,9 +58,18 @@ interface Toast {
 
 function gameFromHash(): OnlineGameKind | null {
   const match = window.location.hash.match(
-    /[?&]game=(go|caro|chess|xiangqi|shogi)/,
+    /[?&]game=(go|caro|chess|xiangqi|shogi|coup|othello|checkers|janggi)/,
   )
   return (match?.[1] as OnlineGameKind | undefined) ?? null
+}
+
+function addFriendParamFromHash(): { code: string; name: string } | null {
+  const qIndex = window.location.hash.indexOf('?')
+  if (qIndex < 0) return null
+  const params = new URLSearchParams(window.location.hash.slice(qIndex + 1))
+  const add = params.get('add')
+  if (!add) return null
+  return { code: add, name: params.get('fname')?.trim() || 'Bạn Kỳ Đạo' }
 }
 
 const SAMPLE_CODES: Record<OnlineGameKind, string> = {
@@ -60,6 +78,10 @@ const SAMPLE_CODES: Record<OnlineGameKind, string> = {
   chess: 'V7KQ2M9',
   xiangqi: 'T7KQ2M9',
   shogi: 'S7KQ2M9',
+  coup: 'U7KQ2M9',
+  othello: 'O7KQ2M9',
+  checkers: 'D7KQ2M9',
+  janggi: 'J7KQ2M9',
 }
 
 const ONLINE_GAME_OPTIONS: Array<{
@@ -93,7 +115,35 @@ const ONLINE_GAME_OPTIONS: Array<{
     board: BOARD_GAME_INFO.shogi.board,
     side: BOARD_GAME_INFO.shogi.firstSide,
   },
+  {
+    kind: 'coup',
+    label: BOARD_GAME_INFO.coup.label,
+    board: BOARD_GAME_INFO.coup.board,
+    side: BOARD_GAME_INFO.coup.firstSide,
+  },
+  {
+    kind: 'othello',
+    label: BOARD_GAME_INFO.othello.label,
+    board: BOARD_GAME_INFO.othello.board,
+    side: BOARD_GAME_INFO.othello.firstSide,
+  },
+  {
+    kind: 'checkers',
+    label: BOARD_GAME_INFO.checkers.label,
+    board: BOARD_GAME_INFO.checkers.board,
+    side: BOARD_GAME_INFO.checkers.firstSide,
+  },
+  {
+    kind: 'janggi',
+    label: BOARD_GAME_INFO.janggi.label,
+    board: BOARD_GAME_INFO.janggi.board,
+    side: BOARD_GAME_INFO.janggi.firstSide,
+  },
 ]
+
+function gameNameFor(kind: OnlineGameKind): string {
+  return GAME_BY_ID[kind]?.name ?? (kind === 'go' ? 'Cờ vây' : BOARD_GAME_INFO[kind].label)
+}
 
 export function Online() {
   const route = useRoute()
@@ -106,18 +156,12 @@ export function Online() {
   const [gameKind, setGameKind] = useState<OnlineGameKind | null>(() => {
     const fromHash = gameFromHash()
     if (fromHash) return fromHash
-    const last = getLastGame()
-    if (
-      last === 'go' ||
-      last === 'caro' ||
-      last === 'chess' ||
-      last === 'xiangqi' ||
-      last === 'shogi'
-    ) {
-      return last
-    }
-    return null
+    return getLastGame() ?? 'chess'
   })
+  const [isPublicRoom, setIsPublicRoom] = useState(true)
+  const [autoStartRoom, setAutoStartRoom] = useState(true)
+  const [lobbyFilter, setLobbyFilter] = useState<'all' | OnlineGameKind>('all')
+  const { friends } = useFriends()
   const [sound, setSound] = useState(() => readString('covy.sound.v1', 'true') === 'true')
   const [toast, setToast] = useState<Toast | null>(null)
   const [confirmResign, setConfirmResign] = useState(false)
@@ -133,6 +177,31 @@ export function Online() {
 
   const effectiveName = name.trim()
   const routeKind: OnlineGameKind = code ? gameKindForCode(code) : 'go'
+
+  const social = useSocialNetwork({
+    enabled: !code || routeKind === 'go',
+    displayName: effectiveName || nameDraft.trim() || 'Kỳ thủ',
+    friends,
+    activeRoomCode: code ? normalizeRoomCode(code) : null,
+    activeGameKind: code ? routeKind : null,
+    subscribeLobby: !code,
+  })
+
+  useEffect(() => {
+    const param = addFriendParamFromHash()
+    if (!param) return
+    const res = addFriend(param.name, param.code)
+    if (res.ok) {
+      setToast({
+        message: `Đã thêm ${res.friend.name} (${res.friend.code}) vào danh sách bạn bè!`,
+        type: 'success',
+      })
+      playSuccessSound()
+    } else if (res.error !== 'Đây là mã của chính bạn.') {
+      setToast({ message: res.error, type: 'info' })
+    }
+    window.history.replaceState(null, '', '#/online')
+  }, [])
 
   const roomApi = useOnlineRoom(
     routeKind === 'go' && code && effectiveName ? code : null,
@@ -163,6 +232,12 @@ export function Online() {
       playInvalidSound()
     } else if (signal.type === 'joined') {
       setToast({ message: signal.message ?? 'Đã vào phòng.', type: 'success' })
+      playSuccessSound()
+    } else if (signal.type === 'rematch-request') {
+      setToast({
+        message: signal.message ?? 'Đối thủ muốn tái đấu! Bấm “Tái đấu” để bắt đầu.',
+        type: 'info',
+      })
       playSuccessSound()
     } else if (signal.type === 'info') {
       setToast({ message: signal.message ?? 'Thông tin.', type: 'info' })
@@ -236,26 +311,92 @@ export function Online() {
     setToast({ message, type })
   }
 
+  function createAndEnterRoom(
+    targetKind: OnlineGameKind,
+    displayName: string,
+    opts: { isPublic: boolean; autoStart: boolean },
+  ): string {
+    const createdCode = makeRoomCode(targetKind)
+    setLastGame(targetKind)
+    writeString('covy.online.name.v1', displayName)
+    window.localStorage.setItem(
+      `covy.online.host.${createdCode}`,
+      Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2),
+    )
+    saveRoomOptions(createdCode, opts)
+    if (targetKind === 'go') {
+      window.localStorage.setItem(`covy.online.createSize.${createdCode}`, String(size))
+    }
+    setName(displayName)
+    navigate(`#/online/${createdCode}`)
+    return createdCode
+  }
+
+  function ensureNameOrWarn(): string | null {
+    const trimmed = nameDraft.trim() || effectiveName
+    if (!trimmed) {
+      showToast('Nhập tên hiển thị của bạn trước khi vào bàn.', 'error')
+      return null
+    }
+    writeString('covy.online.name.v1', trimmed)
+    setName(trimmed)
+    setNameDraft(trimmed)
+    return trimmed
+  }
+
   function handleCreate(event: React.FormEvent) {
     event.preventDefault()
     if (!gameKind) {
       showToast('Hãy chọn một bàn cờ trước khi tạo phòng.', 'error')
       return
     }
-    const trimmed = nameDraft.trim()
-    if (!trimmed) {
-      showToast('Nhập tên của bạn.', 'error')
+    const trimmed = ensureNameOrWarn()
+    if (!trimmed) return
+    createAndEnterRoom(gameKind, trimmed, {
+      isPublic: isPublicRoom,
+      autoStart: autoStartRoom,
+    })
+  }
+
+  function handleQuickMatch(targetKind?: OnlineGameKind) {
+    const pick = targetKind ?? gameKind ?? 'chess'
+    const trimmed = ensureNameOrWarn()
+    if (!trimmed) return
+    const matchingRoom = social.lobbyRooms.find((item) => item.kind === pick)
+    if (matchingRoom) {
+      setLastGame(pick)
+      showToast(`Đã tìm thấy đối thủ ${matchingRoom.hostName}! Đang vào bàn…`, 'success')
+      navigate(`#/online/${matchingRoom.code}`)
       return
     }
-    const createdCode = makeRoomCode(gameKind)
-    setLastGame(gameKind)
-    writeString('covy.online.name.v1', trimmed)
-    window.localStorage.setItem(`covy.online.host.${createdCode}`, Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2))
-    if (gameKind === 'go') {
-      window.localStorage.setItem(`covy.online.createSize.${createdCode}`, String(size))
+    createAndEnterRoom(pick, trimmed, { isPublic: true, autoStart: true })
+    showToast(
+      `Đã mở phòng ghép nhanh ${gameNameFor(pick)} — đang chờ đối thủ vào bàn!`,
+      'info',
+    )
+  }
+
+  function handleJoinLobbyRoom(roomCode: string, kindOfRoom: OnlineGameKind) {
+    const trimmed = ensureNameOrWarn()
+    if (!trimmed) return
+    setLastGame(kindOfRoom)
+    navigate(`#/online/${roomCode}`)
+  }
+
+  function handleChallengeFriend(friend: Friend) {
+    const pick = gameKind ?? 'chess'
+    const trimmed = ensureNameOrWarn()
+    if (!trimmed) return
+    const createdCode = createAndEnterRoom(pick, trimmed, {
+      isPublic: false,
+      autoStart: true,
+    })
+    const sent = social.sendDirectInvite(friend.code, createdCode, pick)
+    if (sent) {
+      showToast(`Đã mở phòng ${createdCode} và gửi lời mời trực tiếp tới ${friend.name}!`, 'success')
+    } else {
+      showToast(`Đã mở phòng ${createdCode}. Hãy gửi mã cho ${friend.name}.`, 'info')
     }
-    setName(trimmed)
-    navigate(`#/online/${createdCode}`)
   }
 
   function handleJoin(event: React.FormEvent) {
@@ -365,25 +506,179 @@ export function Online() {
 
   // Lobby
   if (!code) {
+    const visibleLobbyRooms =
+      lobbyFilter === 'all'
+        ? social.lobbyRooms
+        : social.lobbyRooms.filter((item) => item.kind === lobbyFilter)
+    const activeKind = gameKind ?? 'chess'
+    const waitingCountForActive = social.lobbyRooms.filter(
+      (item) => item.kind === activeKind,
+    ).length
+
     return (
       <div className="play-page online-page">
         <div className="container play-hero online-hero">
           <div>
-            <span className="eyebrow">Chơi online · Mã phòng</span>
-            <h1>Mở bàn cờ, chia sẻ một mã phòng.</h1>
+            <span className="eyebrow">
+              Chơi online · 9 bộ môn · {social.connected ? 'Đã kết nối sảnh' : 'Đang kết nối sảnh…'}
+            </span>
+            <h1>Ghép trận nhanh hoặc mời bạn vào bàn.</h1>
             <p>
-              Không cần tài khoản hay cài đặt. Chọn cờ vây, caro, cờ vua, cờ
-              tướng hoặc shogi, gửi mã phòng, rồi cùng chơi trên hai thiết bị
-              khác nhau. Chủ phòng cầm bên đi trước.
+              Hỗ trợ trọn bộ 9 bộ môn Kỳ Đạo — không cần tài khoản. Bấm Ghép
+              trận nhanh để gặp đối thủ ngay, vào phòng công khai ở sảnh, hoặc
+              thách đấu trực tiếp bạn bè đang online.
             </p>
           </div>
           <div className="play-hero-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => handleQuickMatch(activeKind)}
+            >
+              <Lightning size={18} weight="fill" aria-hidden="true" />
+              Ghép trận {gameNameFor(activeKind)}
+              {waitingCountForActive > 0 ? ` (${waitingCountForActive} đang chờ)` : ''}
+            </button>
             <a className="btn btn-secondary" href="#/tro-choi">
               <GameController size={18} aria-hidden="true" />
               Chơi với máy
             </a>
           </div>
         </div>
+
+        {social.incomingInvites.length > 0 && (
+          <div className="container online-invites-wrap" aria-live="polite">
+            {social.incomingInvites.map((invite) => (
+              <div className="card online-invite-banner" key={invite.id}>
+                <div className="online-invite-copy">
+                  <span className="pill pill-accent">Lời mời trực tiếp</span>
+                  <strong>
+                    {invite.fromName} mời bạn đấu {gameNameFor(invite.gameKind)}
+                  </strong>
+                  <span>Phòng {invite.roomCode}</span>
+                </div>
+                <div className="online-invite-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      const trimmed =
+                        nameDraft.trim() || effectiveName || 'Kỳ thủ'
+                      writeString('covy.online.name.v1', trimmed)
+                      setName(trimmed)
+                      social.dismissInvite(invite.id)
+                      navigate(`#/online/${invite.roomCode}`)
+                    }}
+                  >
+                    Chấp nhận &amp; vào bàn
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => social.dismissInvite(invite.id)}
+                    aria-label="Bỏ qua lời mời"
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <section className="container online-matchmaking-section" aria-labelledby="public-lobby-title">
+          <div className="card online-public-lobby">
+            <div className="online-public-head">
+              <div>
+                <span className="eyebrow">
+                  <Broadcast size={14} weight="bold" aria-hidden="true" />
+                  Sảnh ghép trận trực tiếp
+                </span>
+                <h2 id="public-lobby-title">
+                  Phòng công khai đang chờ ({social.lobbyRooms.length})
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => handleQuickMatch(activeKind)}
+              >
+                <Lightning size={15} weight="fill" aria-hidden="true" />
+                Ghép nhanh {gameNameFor(activeKind)}
+              </button>
+            </div>
+
+            <div className="online-lobby-filters" role="tablist" aria-label="Lọc phòng theo bộ môn">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={lobbyFilter === 'all'}
+                className={`path-tab ${lobbyFilter === 'all' ? 'is-active' : ''}`}
+                onClick={() => setLobbyFilter('all')}
+              >
+                Tất cả ({social.lobbyRooms.length})
+              </button>
+              {ONLINE_GAME_OPTIONS.map((opt) => {
+                const count = social.lobbyRooms.filter((r) => r.kind === opt.kind).length
+                return (
+                  <button
+                    key={opt.kind}
+                    type="button"
+                    role="tab"
+                    aria-selected={lobbyFilter === opt.kind}
+                    className={`path-tab ${lobbyFilter === opt.kind ? 'is-active' : ''}`}
+                    onClick={() => setLobbyFilter(opt.kind)}
+                  >
+                    {opt.label}
+                    {count > 0 ? ` (${count})` : ''}
+                  </button>
+                )
+              })}
+            </div>
+
+            {visibleLobbyRooms.length === 0 ? (
+              <div className="online-public-empty">
+                <p>
+                  Hiện chưa có phòng công khai nào đang chờ
+                  {lobbyFilter !== 'all' ? ` cho ${gameNameFor(lobbyFilter)}` : ''}.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() =>
+                    handleQuickMatch(lobbyFilter === 'all' ? activeKind : lobbyFilter)
+                  }
+                >
+                  <Lightning size={15} aria-hidden="true" />
+                  Mở phòng ghép trận ngay
+                </button>
+              </div>
+            ) : (
+              <ul className="online-public-list">
+                {visibleLobbyRooms.map((item) => (
+                  <li className="online-public-row" key={item.code}>
+                    <div className="online-public-info">
+                      <span className="pill pill-jade">
+                        {gameNameFor(item.kind)}
+                        {item.kind === 'go' && item.size ? ` ${item.size}×${item.size}` : ''}
+                      </span>
+                      <strong>{item.hostName}</strong>
+                      <code className="online-public-code">{item.code}</code>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => handleJoinLobbyRoom(item.code, item.kind)}
+                    >
+                      Vào đấu ngay
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
 
         <div className="container online-lobby">
           <form className="card online-card" onSubmit={handleCreate}>
@@ -392,7 +687,7 @@ export function Online() {
                 <UsersThree size={22} weight="duotone" aria-hidden="true" />
               </span>
               <div>
-                <h2>Tạo phòng</h2>
+                <h2>Tạo phòng mới</h2>
                 <p>
                   {gameKind
                     ? `Bạn cầm ${
@@ -400,12 +695,12 @@ export function Online() {
                           ? 'Đen'
                           : BOARD_GAME_INFO[gameKind].hostSide
                       } và đi trước.`
-                    : 'Chọn một trong năm bàn cờ để bắt đầu.'}
+                    : 'Chọn một trong chín bàn cờ để bắt đầu.'}
                 </p>
               </div>
             </div>
             <fieldset className="field">
-              <legend className="field-label">Chọn bàn cờ</legend>
+              <legend className="field-label">Chọn bàn cờ (9 môn)</legend>
               <div className="online-game-grid">
                 {ONLINE_GAME_OPTIONS.map((option) => (
                   <label
@@ -468,18 +763,36 @@ export function Online() {
                 {BOARD_GAME_INFO[gameKind].note}. Chủ phòng cầm{' '}
                 {BOARD_GAME_INFO[gameKind].hostSide}.
               </p>
-            ) : (
-              <p className="field-hint online-game-note">
-                Chưa chọn bàn cờ — hãy chọn một bộ môn ở trên.
-              </p>
-            )}
+            ) : null}
+            <div className="online-room-toggles">
+              <label className="online-toggle">
+                <input
+                  type="checkbox"
+                  checked={isPublicRoom}
+                  onChange={(ev) => setIsPublicRoom(ev.target.checked)}
+                />
+                <span>
+                  {isPublicRoom ? (
+                    <GlobeHemisphereWest size={15} aria-hidden="true" />
+                  ) : (
+                    <Lock size={15} aria-hidden="true" />
+                  )}
+                  Phòng công khai (hiện trên sảnh ghép trận)
+                </span>
+              </label>
+              <label className="online-toggle">
+                <input
+                  type="checkbox"
+                  checked={autoStartRoom}
+                  onChange={(ev) => setAutoStartRoom(ev.target.checked)}
+                />
+                <span>Tự động bắt đầu ngay khi đối thủ vào phòng</span>
+              </label>
+            </div>
             <button type="submit" className="btn btn-primary">
               <GameController size={18} aria-hidden="true" />
               Tạo phòng
             </button>
-            <p className="field-hint">
-              Mã phòng được tạo ngẫu nhiên. Gửi mã hoặc link mời cho bạn.
-            </p>
           </form>
 
           <form className="card online-card" onSubmit={handleJoin}>
@@ -488,8 +801,8 @@ export function Online() {
                 <ArrowRight size={22} weight="duotone" aria-hidden="true" />
               </span>
               <div>
-                <h2>Vào phòng</h2>
-                <p>Nhập mã phòng bạn bè gửi.</p>
+                <h2>Vào phòng bằng mã</h2>
+                <p>Nhập mã phòng hoặc dán link bạn bè gửi.</p>
               </div>
             </div>
             <label className="field">
@@ -518,32 +831,56 @@ export function Online() {
               Vào phòng
             </button>
             <p className="field-hint">
-              Mã bắt đầu bằng H (cờ vây), C (caro), V (cờ vua), T (cờ tướng)
-              hoặc S (shogi). Dán link mời cũng được.
+              Hỗ trợ đủ 9 tiền tố: H (Cờ vây), C (Caro), V (Cờ vua), T (Cờ tướng),
+              S (Shogi), U (Cờ Úp), O (Othello), D (Cờ Đam), J (Janggi).
             </p>
           </form>
 
           <aside className="card online-guide">
-            <h2>Cách chơi online</h2>
+            <h2>Cách ghép trận &amp; kết bạn</h2>
             <ol>
-              <li>Chọn một trong năm bàn cờ rồi tạo phòng.</li>
-              <li>Gửi mã phòng hoặc link mời cho bạn.</li>
-              <li>Chủ phòng bấm “Bắt đầu ván” khi khách đã vào.</li>
               <li>
-                Hai bên luân phiên đi. Cờ vây có thêm bước đếm điểm khi cả hai
-                bỏ lượt.
+                <strong>Ghép nhanh:</strong> Bấm “Ghép trận” để vào thẳng phòng
+                đang chờ hoặc tự mở phòng công khai.
+              </li>
+              <li>
+                <strong>Thách đấu bạn bè:</strong> Thêm bạn bằng mã hoặc link 1
+                chạm — bạn đang online sẽ thấy chấm xanh và nhận lời mời trực tiếp.
+              </li>
+              <li>
+                <strong>Tự động bắt đầu:</strong> Khi đối thủ vào phòng ghép
+                nhanh, ván cờ tự khởi tranh ngay lập tức.
+              </li>
+              <li>
+                <strong>Tái đấu:</strong> Sau khi kết thúc, cả chủ phòng lẫn khách
+                đều có thể yêu cầu tái đấu ngay.
               </li>
             </ol>
-            <p className="online-privacy">
-              Phòng dùng máy chủ công cộng miễn phí. Mã phòng là khóa truy cập —
-              đừng chia sẻ thông tin nhạy cảm trong tên phòng.
-            </p>
           </aside>
         </div>
 
         <div className="container friends-section">
-          <FriendsCard onToast={showToast} />
+          <FriendsCard
+            displayName={nameDraft.trim() || effectiveName}
+            gameKind={activeKind}
+            isFriendOnline={social.isFriendOnline}
+            onChallengeFriend={handleChallengeFriend}
+            onToast={showToast}
+          />
         </div>
+
+        {toast && (
+          <div className={`toast is-${toast.type}`} role="status" aria-live="polite">
+            {toast.type === 'success' ? (
+              <CheckCircle size={19} weight="fill" aria-hidden="true" />
+            ) : toast.type === 'error' ? (
+              <WarningCircle size={19} weight="fill" aria-hidden="true" />
+            ) : (
+              <Info size={19} weight="fill" aria-hidden="true" />
+            )}
+            <p>{toast.message}</p>
+          </div>
+        )}
       </div>
     )
   }
@@ -722,7 +1059,16 @@ export function Online() {
         </div>
 
         <div className="container friends-section">
-          <FriendsCard roomCode={room.code} onToast={showToast} />
+          <FriendsCard
+            roomCode={room.code}
+            displayName={effectiveName}
+            gameKind="go"
+            isFriendOnline={social.isFriendOnline}
+            onSendDirectInvite={(friend) =>
+              social.sendDirectInvite(friend.code, room.code, 'go')
+            }
+            onToast={showToast}
+          />
         </div>
 
         {confirmClose && (
@@ -944,6 +1290,24 @@ export function Online() {
               {whiteActive && <span className="turn-badge">Lượt</span>}
               {winner === WHITE && <Trophy size={18} weight="fill" aria-label="Thắng" />}
             </div>
+            {(() => {
+              const oppCode = isHost ? room.guestFriendCode : room.hostFriendCode
+              const oppName = isHost ? room.guestName : room.hostName
+              if (!oppCode || !oppName || hasFriend(oppCode)) return null
+              return (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm online-add-opp-btn"
+                  onClick={() => {
+                    const res = addFriend(oppName, oppCode)
+                    if (res.ok) showToast(`Đã kết bạn với ${res.friend.name}!`, 'success')
+                  }}
+                >
+                  <UserPlus size={15} aria-hidden="true" />
+                  Kết bạn với {oppName}
+                </button>
+              )
+            })()}
           </section>
 
           <section className="play-status card" aria-label="Điều khiển ván đấu">
@@ -1227,7 +1591,7 @@ export function Online() {
               >
                 Xem bàn cờ
               </button>
-              {isHost && (
+              {isHost ? (
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -1237,6 +1601,17 @@ export function Online() {
                   }}
                 >
                   Tái đấu
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    resultDialogRef.current?.close()
+                    roomApi.requestRematch()
+                  }}
+                >
+                  Xin tái đấu
                 </button>
               )}
             </div>

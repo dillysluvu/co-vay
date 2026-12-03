@@ -105,6 +105,30 @@ export function removeFriend(code: string): void {
   saveFriends(getFriends().filter((friend) => friend.code !== code))
 }
 
+export function renameFriend(code: string, newName: string): boolean {
+  const trimmed = newName.trim().slice(0, 24)
+  if (!trimmed) return false
+  const next = getFriends().map((friend) =>
+    friend.code === code ? { ...friend, name: trimmed } : friend,
+  )
+  saveFriends(next)
+  return true
+}
+
+export function hasFriend(rawCode: string): boolean {
+  const normalized = normalizeFriendCode(rawCode)
+  if (!normalized) return false
+  return getFriends().some((f) => f.code === normalized)
+}
+
+export function friendAddLink(myCode: string, displayName?: string): string {
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  const path = typeof window !== 'undefined' ? window.location.pathname : '/'
+  const params = new URLSearchParams({ add: myCode })
+  if (displayName?.trim()) params.set('fname', displayName.trim().slice(0, 24))
+  return `${origin}${path}#/online?${params.toString()}`
+}
+
 export function useFriends() {
   const [friends, setFriends] = useState<Friend[]>(() => getFriends())
   const [myCode] = useState<string>(() => getMyFriendCode())
@@ -130,7 +154,13 @@ export function useFriends() {
     setFriends(getFriends())
   }, [])
 
-  return { friends, myCode, add, remove }
+  const rename = useCallback((code: string, name: string) => {
+    const ok = renameFriend(code, name)
+    if (ok) setFriends(getFriends())
+    return ok
+  }, [])
+
+  return { friends, myCode, add, remove, rename }
 }
 
 export function friendInviteText(friend: Friend, roomCode: string): string {

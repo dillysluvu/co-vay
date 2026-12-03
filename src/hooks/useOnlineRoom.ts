@@ -18,20 +18,24 @@ import {
   type ActionMessage,
   type PresenceMessage,
   type SignalMessage,
+  type LobbyRoomListing,
   applyMoveToRoom,
   brokerForCode,
   createEmptyRoom,
   hashKey,
   isMyTurn,
+  lobbyTopic,
   makeActionId,
   normalizeRoomCode,
+  readRoomOptions,
   rebuildGameSafe,
   roomTopic,
   toNetGame,
 } from '../lib/online'
+import { getMyFriendCode } from '../lib/friends'
 
 export interface OnlineSignal {
-  type: 'error' | 'info' | 'full' | 'joined'
+  type: 'error' | 'info' | 'full' | 'joined' | 'rematch-request'
   message?: string
   ts: number
 }
@@ -53,6 +57,7 @@ export interface OnlineRoomApi {
   toggleDead: (index: number) => void
   finishScoring: () => void
   rematch: () => void
+  requestRematch: () => void
   closeRoom: () => void
 }
 
@@ -97,12 +102,34 @@ export function useOnlineRoom(code: string | null, name: string): OnlineRoomApi 
   const joinTopic = normalizedCode ? roomTopic(normalizedCode, 'join') : ''
   const actionTopic = normalizedCode ? roomTopic(normalizedCode, 'action') : ''
   const signalTopic = normalizedCode ? roomTopic(normalizedCode, 'signal') : ''
+  const pubLobbyTopic = normalizedCode ? lobbyTopic(normalizedCode) : ''
+
+  const syncLobbyListing = useCallback((next: RoomState) => {
+    const client = clientRef.current
+    if (!client || !pubLobbyTopic) return
+    if (next.isPublic && next.status === 'waiting' && !next.guestOnline) {
+      const listing: LobbyRoomListing = {
+        v: 1,
+        code: next.code,
+        kind: 'go',
+        size: next.size,
+        hostName: next.hostName,
+        hostFriendCode: next.hostFriendCode,
+        createdAt: next.createdAt,
+        updatedAt: Date.now(),
+      }
+      client.publish(pubLobbyTopic, JSON.stringify(listing), { qos: 0, retain: true })
+    } else if (next.isPublic) {
+      client.publish(pubLobbyTopic, '', { qos: 0, retain: true })
+    }
+  }, [pubLobbyTopic])
 
   const publishState = useCallback((next: RoomState) => {
     const client = clientRef.current
     if (!client) return
     client.publish(stateTopic, JSON.stringify(next), { qos: 1, retain: true })
-  }, [stateTopic])
+    syncLobbyListing(next)
+  }, [stateTopic, syncLobbyListing])
 
   const publishPresence = useCallback((type: 'online' | 'offline' | 'ping') => {
     const client = clientRef.current
@@ -121,7 +148,13 @@ export function useOnlineRoom(code: string | null, name: string): OnlineRoomApi 
   const sendJoin = useCallback((displayName: string) => {
     const client = clientRef.current
     if (!client) return
-    const payload: JoinMessage = { type: 'join', from: clientId, name: displayName, ts: Date.now() }
+    const payload: JoinMessage = {
+      type: 'join',
+      from: clientId,
+      name: displayName,
+      friendCode: getMyFriendCode(),
+      ts: Date.now(),
+    }
     client.publish(joinTopic, JSON.stringify(payload), { qos: 1, retain: false })
   }, [clientId, joinTopic])
 
@@ -388,6 +421,23 @@ export function useOnlineRoom(code: string | null, name: string): OnlineRoomApi 
     publishState(nextRoom)
   }, [publishState])
 
+  const requestRematch = useCallback(() => {
+    const currentRoom = roomRef.current
+    if (!currentRoom) return
+    if (roleRef.current === 'host') {
+      rematch()
+      return
+    }
+    if (roleRef.current === 'guest') {
+      sendSignal(
+        currentRoom.hostId,
+        'rematch-request',
+        `${currentRoom.guestName || 'Khách'} muốn tái đấu!`,
+      )
+      setNotice('Đã gửi yêu cầu tái đấu tới chủ phòng.')
+    }
+  }, [rematch, sendSignal])
+
   const closeRoom = useCallback(() => {
     const currentRole = roleRef.current
     const currentRoom = roomRef.current
@@ -395,11 +445,15 @@ export function useOnlineRoom(code: string | null, name: string): OnlineRoomApi 
     if (currentRole === 'host') {
       if (client && currentRoom) {
         client.publish(stateTopic, '', { qos: 1, retain: true })
+        if (pubLobbyTopic) {
+          client.publish(pubLobbyTopic, '', { qos: 0, retain: true })
+        }
       }
       const code = normalizedCode
       if (code) {
         window.localStorage.removeItem(`covy.online.host.${code}`)
         window.localStorage.removeItem(`covy.online.createSize.${code}`)
+        window.localStorage.removeItem(`covy.online.opts.${code}`)
       }
     }
     if (client) client.end(true)
@@ -600,10 +654,14 @@ export function useOnlineRoom(code: string | null, name: string): OnlineRoomApi 
       if (currentRoom.guestId === parsed.from) {
         peerLastSeenRef.current = now
         setPeerOnline(true)
+        const shouldAutoStart =
+          currentRoom.status === 'waiting' && Boolean(currentRoom.autoStart)
         const next: RoomState = {
           ...currentRoom,
           guestName: parsed.name || currentRoom.guestName,
+          guestFriendCode: parsed.friendCode || currentRoom.guestFriendCode,
           guestOnline: true,
+          status: shouldAutoStart ? 'playing' : currentRoom.status,
           updatedAt: now,
           seq: currentRoom.seq + 1,
         }
@@ -616,18 +674,26 @@ export function useOnlineRoom(code: string | null, name: string): OnlineRoomApi 
       if (currentRoom.guestId === null || (!currentRoom.guestOnline && currentRoom.status === 'waiting')) {
         peerLastSeenRef.current = now
         setPeerOnline(true)
+        const shouldAutoStart =
+          currentRoom.status === 'waiting' && Boolean(currentRoom.autoStart)
         const next: RoomState = {
           ...currentRoom,
           guestId: parsed.from,
           guestName: parsed.name,
+          guestFriendCode: parsed.friendCode ?? null,
           guestOnline: true,
+          status: shouldAutoStart ? 'playing' : currentRoom.status,
           updatedAt: now,
           seq: currentRoom.seq + 1,
         }
         roomRef.current = next
         setRoom(next)
         publishState(next)
-        sendSignal(parsed.from, 'joined', 'Đã vào phòng.')
+        sendSignal(
+          parsed.from,
+          'joined',
+          shouldAutoStart ? 'Đã ghép trận! Ván đấu bắt đầu.' : 'Đã vào phòng.',
+        )
         return
       }
       sendSignal(parsed.from, 'full', 'Phòng đã đủ người.')
@@ -684,12 +750,10 @@ export function useOnlineRoom(code: string | null, name: string): OnlineRoomApi 
       setError(null)
       client.subscribe(stateTopic, { qos: 1 })
       client.subscribe(presenceTopic, { qos: 1 })
+      client.subscribe(signalTopic, { qos: 1 })
       if (hostKeyHash) {
         client.subscribe(joinTopic, { qos: 1 })
         client.subscribe(actionTopic, { qos: 1 })
-      } else {
-        console.log('GUEST no hostKey, subscribing signal')
-        client.subscribe(signalTopic, { qos: 1 })
       }
       publishPresence('online')
       // Wait for retained state
@@ -700,12 +764,18 @@ export function useOnlineRoom(code: string | null, name: string): OnlineRoomApi 
           // Create room
           const sizeValue = Number(window.localStorage.getItem(`covy.online.createSize.${normalizedCode}`)) || 9
           const size = (sizeValue === 13 || sizeValue === 19 ? sizeValue : 9) as 9 | 13 | 19
+          const opts = readRoomOptions(normalizedCode)
           const created = createEmptyRoom(
             normalizedCode,
             clientId,
             name.trim() || 'Chủ phòng',
             hostKeyHash,
             size,
+            {
+              hostFriendCode: getMyFriendCode(),
+              isPublic: opts.isPublic,
+              autoStart: opts.autoStart,
+            },
           )
           const game = createGame(size, { komi: size === 19 ? 7.5 : 6.5 })
           gameRef.current = game
@@ -756,6 +826,9 @@ export function useOnlineRoom(code: string | null, name: string): OnlineRoomApi 
     const heartbeat = window.setInterval(() => {
       if (cancelledRef.current) return
       publishPresence('ping')
+      if (roleRef.current === 'host' && roomRef.current) {
+        syncLobbyListing(roomRef.current)
+      }
       const last = peerLastSeenRef.current
       if (last > 0 && Date.now() - last > 20000) {
         setPeerOnline(false)
@@ -768,6 +841,9 @@ export function useOnlineRoom(code: string | null, name: string): OnlineRoomApi 
     return () => {
       cancelledRef.current = true
       window.clearInterval(heartbeat)
+      if (roleRef.current === 'host' && pubLobbyTopic && roomRef.current?.isPublic) {
+        client.publish(pubLobbyTopic, '', { qos: 0, retain: true })
+      }
       publishPresence('offline')
       client.end(true)
       clientRef.current = null
@@ -803,6 +879,7 @@ export function useOnlineRoom(code: string | null, name: string): OnlineRoomApi 
     toggleDead,
     finishScoring,
     rematch,
+    requestRematch,
     closeRoom,
   }
 }

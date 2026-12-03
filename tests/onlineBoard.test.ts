@@ -36,14 +36,31 @@ describe('online board snapshots', () => {
       chess: 'V',
       xiangqi: 'T',
       shogi: 'S',
+      coup: 'U',
+      othello: 'O',
+      checkers: 'D',
+      janggi: 'J',
     })
     expect(boardKindForCode('CABCDEF')).toBe('caro')
     expect(boardKindForCode('VABCDEF')).toBe('chess')
     expect(boardKindForCode('TABCDEF')).toBe('xiangqi')
     expect(boardKindForCode('SABCDEF')).toBe('shogi')
+    expect(boardKindForCode('UABCDEF')).toBe('coup')
+    expect(boardKindForCode('OABCDEF')).toBe('othello')
+    expect(boardKindForCode('DABCDEF')).toBe('checkers')
+    expect(boardKindForCode('JABCDEF')).toBe('janggi')
     expect(boardKindForCode('HABCDEF')).toBeNull()
 
-    for (const kind of ['caro', 'chess', 'xiangqi', 'shogi'] as const) {
+    for (const kind of [
+      'caro',
+      'chess',
+      'xiangqi',
+      'shogi',
+      'coup',
+      'othello',
+      'checkers',
+      'janggi',
+    ] as const) {
       const code = makeRoomCode(kind)
       expect(code).toHaveLength(7)
       expect(code.charAt(0)).toBe(BOARD_GAME_PREFIX[kind])
@@ -200,8 +217,42 @@ describe('online board actions', () => {
     expect(outcome).toEqual({ error: 'Bạn không có quân này trong tay.' })
   })
 
+  it('plays opening moves for coup, othello, checkers, and janggi', () => {
+    const othello = createBoardSnapshot('othello')
+    const oRes = applyBoardAction(othello, { kind: 'othello-place', index: 3 * 8 + 2 }, 'host')
+    expect('state' in oRes).toBe(true)
+    if ('state' in oRes && oRes.state.kind === 'othello') {
+      expect(turnActor(oRes.state)).toBe('guest')
+    }
+
+    const checkers = createBoardSnapshot('checkers')
+    const cRes = applyBoardAction(checkers, { kind: 'checkers-step', from: 5 * 8 + 0, to: 4 * 8 + 1 }, 'host')
+    expect('state' in cRes).toBe(true)
+
+    const coup = createBoardSnapshot('coup')
+    const cuRes = applyBoardAction(coup, { kind: 'coup-move', from: 6 * 9 + 0, to: 5 * 9 + 0 }, 'host')
+    expect('state' in cuRes).toBe(true)
+    if ('state' in cuRes && cuRes.state.kind === 'coup') {
+      expect(cuRes.state.history[0].revealed).toBe(true)
+    }
+
+    const janggi = createBoardSnapshot('janggi')
+    const jRes = applyBoardAction(janggi, { kind: 'janggi-pass' }, 'host')
+    expect('state' in jRes).toBe(true)
+    if ('state' in jRes) expect(turnActor(jRes.state)).toBe('guest')
+  })
+
   it('ends every game when a player resigns', () => {
-    for (const kind of ['caro', 'chess', 'xiangqi', 'shogi'] as const) {
+    for (const kind of [
+      'caro',
+      'chess',
+      'xiangqi',
+      'shogi',
+      'coup',
+      'othello',
+      'checkers',
+      'janggi',
+    ] as const) {
       const state = createBoardSnapshot(kind)
       const outcome = applyBoardAction(state, { kind: 'resign' }, 'host')
       expect('state' in outcome).toBe(true)

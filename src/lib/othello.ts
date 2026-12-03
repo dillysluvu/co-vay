@@ -236,26 +236,28 @@ export function chooseOthelloMove(
   const depth = level === 'medium' ? 3 : 5
   let bestMove = moves[0]
   let bestScore = -Infinity
+  let alpha = -Infinity
 
   moves.sort((a, b) => POS_WEIGHTS[b] - POS_WEIGHTS[a])
 
   for (const mv of moves) {
     const applied = applyOthelloMove(board, mv, aiColor)
     if (!applied) continue
-    const score =
-      -negamax(
-        applied.board,
-        otherPlayer(aiColor),
-        depth - 1,
-        -Infinity,
-        -bestScore,
-        false,
-      ) +
-      Math.random() * (level === 'medium' ? 6 : 1)
+    const raw = -negamax(
+      applied.board,
+      otherPlayer(aiColor),
+      depth - 1,
+      -Infinity,
+      -alpha,
+      false,
+    )
+    const jitter = level === 'medium' ? 6 : 0.5
+    const score = raw > alpha ? raw + Math.random() * jitter : raw
     if (score > bestScore) {
       bestScore = score
       bestMove = mv
     }
+    if (raw > alpha) alpha = raw
   }
   return bestMove
 }

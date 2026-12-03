@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   CheckCircle,
+  FastForward,
   Flag,
   GameController,
   Info,
@@ -8,22 +9,31 @@ import {
   SpeakerHigh,
   SpeakerSlash,
   Trophy,
+  UserPlus,
   WarningCircle,
 } from '@phosphor-icons/react'
 import { Chess, type PieceSymbol, type Square } from 'chess.js'
 import { CaroBoard } from '../components/CaroBoard'
+import { CheckersBoard } from '../components/CheckersBoard'
 import { ChessBoard, type ChessPremove } from '../components/ChessBoard'
 import { ChessPiece } from '../components/ChessPiece'
+import { CoUpBoard } from '../components/CoUpBoard'
 import { FriendsCard } from '../components/FriendsCard'
+import { JanggiBoard } from '../components/JanggiBoard'
+import { OthelloBoard } from '../components/OthelloBoard'
 import { ShogiBoard } from '../components/ShogiBoard'
 import { ShogiPiece } from '../components/ShogiPiece'
 import { XiangqiBoard } from '../components/XiangqiBoard'
 import { useBoardRoom, type BoardRoomSignal } from '../hooks/useBoardRoom'
+import { useSocialNetwork } from '../hooks/useSocialNetwork'
+import { addFriend, hasFriend, useFriends } from '../lib/friends'
+import { isCoUpInCheck } from '../lib/coup'
+import { isJanggiInCheck } from '../lib/janggi'
+import { OTHELLO_BLACK, countDiscs } from '../lib/othello'
 import {
   BLACK,
   WHITE,
   pointName as caroPointName,
-  type Player,
 } from '../lib/caro'
 import {
   SHOGI_BASE_NAMES,
@@ -92,7 +102,14 @@ const PROMOTION_NAMES: Record<string, string> = {
 function turnName(state: BoardSnapshot): string {
   if (state.kind === 'caro') return state.turn === BLACK ? 'Đen' : 'Trắng'
   if (state.kind === 'chess') return state.turn === 'w' ? 'Trắng' : 'Đen'
-  if (state.kind === 'xiangqi') return state.turn === 'r' ? 'Đỏ' : 'Đen'
+  if (state.kind === 'xiangqi' || state.kind === 'coup') {
+    return state.turn === 'r' ? 'Đỏ' : 'Đen'
+  }
+  if (state.kind === 'othello') {
+    return state.turn === OTHELLO_BLACK ? 'Đen' : 'Trắng'
+  }
+  if (state.kind === 'checkers') return state.turn === 'r' ? 'Đỏ' : 'Trắng'
+  if (state.kind === 'janggi') return state.turn === 'c' ? 'Cho (Xanh)' : 'Han (Đỏ)'
   return state.position.turn === 'b' ? 'Đen' : 'Trắng'
 }
 
@@ -103,10 +120,7 @@ function resultActor(state: BoardSnapshot): 'host' | 'guest' | null {
     return null
   }
   if (!state.result || state.result.winner === 'draw') return null
-  return actorForColor(
-    state.kind,
-    state.result.winner as Player | 'w' | 'b' | 'r' | ShogiColor,
-  )
+  return actorForColor(state.kind, state.result.winner as never)
 }
 
 export function BoardOnline({ code }: { code: string }) {
@@ -139,10 +153,19 @@ export function BoardOnline({ code }: { code: string }) {
   } | null>(null)
 
   const effectiveName = name.trim()
+  const { friends } = useFriends()
   const roomApi = useBoardRoom(
     normalized && effectiveName ? normalized : null,
     effectiveName,
   )
+  const social = useSocialNetwork({
+    enabled: Boolean(normalized && effectiveName && kind),
+    displayName: effectiveName || 'Kỳ thủ',
+    friends,
+    activeRoomCode: normalized,
+    activeGameKind: kind,
+    subscribeLobby: false,
+  })
 
   useEffect(() => {
     setSoundEnabled(sound)
@@ -166,6 +189,12 @@ export function BoardOnline({ code }: { code: string }) {
       playInvalidSound()
     } else if (signal.type === 'joined') {
       setToast({ message: signal.message ?? 'Đã vào phòng.', type: 'success' })
+      playSuccessSound()
+    } else if (signal.type === 'rematch-request') {
+      setToast({
+        message: signal.message ?? 'Đối thủ muốn tái đấu! Bấm “Ván mới” để bắt đầu.',
+        type: 'info',
+      })
       playSuccessSound()
     } else {
       setToast({ message: signal.message ?? 'Thông tin.', type: 'info' })
@@ -199,6 +228,13 @@ export function BoardOnline({ code }: { code: string }) {
         : new Uint8Array(0),
     [state],
   )
+  const othelloBoard = useMemo(
+    () =>
+      state?.kind === 'othello'
+        ? Int8Array.from(state.board)
+        : new Int8Array(0),
+    [state],
+  )
 
   useEffect(() => {
     setChessPromotion(null)
@@ -228,9 +264,13 @@ export function BoardOnline({ code }: { code: string }) {
               ? new Chess(after.fen).isCheck()
               : after.kind === 'xiangqi'
                 ? xqInCheck(after.board, after.turn)
-                : after.kind === 'shogi'
-                  ? shogiInCheck(after.position, after.position.turn)
-                  : false
+                : after.kind === 'coup'
+                  ? isCoUpInCheck(after.board, after.turn)
+                  : after.kind === 'janggi'
+                    ? isJanggiInCheck(after.board, after.turn)
+                    : after.kind === 'shogi'
+                      ? shogiInCheck(after.position, after.position.turn)
+                      : false
           if (checked) setToast({ message: 'Chiếu tướng!', type: 'error' })
         }
       }
@@ -632,7 +672,16 @@ export function BoardOnline({ code }: { code: string }) {
         </div>
 
         <div className="container friends-section">
-          <FriendsCard roomCode={room.code} onToast={showToast} />
+          <FriendsCard
+            roomCode={room.code}
+            displayName={effectiveName}
+            gameKind={kind}
+            isFriendOnline={social.isFriendOnline}
+            onSendDirectInvite={(friend) =>
+              kind ? social.sendDirectInvite(friend.code, room.code, kind) : false
+            }
+            onToast={showToast}
+          />
         </div>
 
         {confirmClose && (
@@ -779,6 +828,58 @@ export function BoardOnline({ code }: { code: string }) {
         />
       )
     }
+    if (state.kind === 'coup') {
+      return (
+        <CoUpBoard
+          board={state.board}
+          sideToMove={state.turn}
+          onMove={(from, to) => playAction({ kind: 'coup-move', from, to })}
+          disabled={!canAct}
+          flipped={!isHost}
+          lastMove={state.lastMove}
+        />
+      )
+    }
+    if (state.kind === 'othello') {
+      return (
+        <OthelloBoard
+          board={othelloBoard}
+          turn={state.turn}
+          onPlay={(index) => playAction({ kind: 'othello-place', index })}
+          disabled={!canAct}
+          lastMove={state.lastMove}
+          lastFlipped={state.lastFlipped}
+          showHints
+        />
+      )
+    }
+    if (state.kind === 'checkers') {
+      return (
+        <div className="chess-board-wrap">
+          <CheckersBoard
+            board={state.board}
+            turn={state.turn}
+            lockedPiece={state.lockedPiece}
+            onStep={(from, to) => playAction({ kind: 'checkers-step', from, to })}
+            disabled={!canAct}
+            flipped={!isHost}
+            lastMove={state.lastMove}
+          />
+        </div>
+      )
+    }
+    if (state.kind === 'janggi') {
+      return (
+        <JanggiBoard
+          board={state.board}
+          sideToMove={state.turn}
+          onMove={(from, to) => playAction({ kind: 'janggi-move', from, to })}
+          disabled={!canAct}
+          flipped={!isHost}
+          lastMove={state.lastMove}
+        />
+      )
+    }
     return (
       <ShogiBoard
         position={state.position}
@@ -856,7 +957,13 @@ export function BoardOnline({ code }: { code: string }) {
         </section>
       )
     }
-    if (state.kind === 'xiangqi') {
+    if (
+      state.kind === 'xiangqi' ||
+      state.kind === 'coup' ||
+      state.kind === 'othello' ||
+      state.kind === 'checkers' ||
+      state.kind === 'janggi'
+    ) {
       return (
         <section className="history-panel card" aria-labelledby="online-history-title">
           <div className="panel-heading">
@@ -864,14 +971,16 @@ export function BoardOnline({ code }: { code: string }) {
             <span>{state.history.length} nước</span>
           </div>
           {state.history.length === 0 ? (
-            <p className="history-empty">Đỏ đi trước. Hãy đi nước đầu tiên.</p>
+            <p className="history-empty">
+              {info?.firstSide ?? 'Chủ phòng đi trước'}. Hãy đi nước đầu tiên.
+            </p>
           ) : (
             <ol className="xq-history">
               {[...state.history]
                 .reverse()
                 .slice(0, 24)
                 .map((move, index) => (
-                  <li key={`${move.from}-${move.to}-${index}`}>
+                  <li key={`${move.label}-${state.history.length - index}`}>
                     <span className="xq-history-number">
                       {state.history.length - index}
                     </span>
@@ -966,26 +1075,20 @@ export function BoardOnline({ code }: { code: string }) {
               <span className="pill">
                 <span
                   className={`turn-dot ${
-                    state.kind === 'xiangqi'
-                      ? state.turn === 'r'
-                        ? 'is-black'
-                        : 'is-white'
-                      : state.kind === 'chess'
-                        ? state.turn === 'w'
-                          ? 'is-white'
-                          : 'is-black'
-                        : state.kind === 'shogi'
-                          ? state.position.turn === 'b'
-                            ? 'is-black'
-                            : 'is-white'
-                          : state.turn === BLACK
-                            ? 'is-black'
-                            : 'is-white'
+                    hostActive ? 'is-black' : 'is-white'
                   }`}
                   aria-hidden="true"
                 />
                 Lượt {turnName(state)}
               </span>
+              {state.kind === 'othello' && (() => {
+                const c = countDiscs(othelloBoard)
+                return (
+                  <span className="pill">
+                    Đen {c.black} – Trắng {c.white}
+                  </span>
+                )
+              })()}
               {finished && <span className="pill pill-jade">Đã kết thúc</span>}
               {roomApi.pending && (
                 <span className="pill pill-accent">Đang gửi...</span>
@@ -1081,6 +1184,24 @@ export function BoardOnline({ code }: { code: string }) {
                 <Trophy size={18} weight="fill" aria-label="Thắng" />
               )}
             </div>
+            {(() => {
+              const oppCode = isHost ? room.guestFriendCode : room.hostFriendCode
+              const oppName = isHost ? room.guestName : room.hostName
+              if (!oppCode || !oppName || hasFriend(oppCode)) return null
+              return (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm online-add-opp-btn"
+                  onClick={() => {
+                    const res = addFriend(oppName, oppCode)
+                    if (res.ok) showToast(`Đã kết bạn với ${res.friend.name}!`, 'success')
+                  }}
+                >
+                  <UserPlus size={15} aria-hidden="true" />
+                  Kết bạn với {oppName}
+                </button>
+              )
+            })()}
           </section>
 
           <section className="play-status card" aria-label="Điều khiển ván đấu">
@@ -1130,23 +1251,42 @@ export function BoardOnline({ code }: { code: string }) {
                   onClick={roomApi.rematch}
                 >
                   <GameController size={18} aria-hidden="true" />
-                  Ván mới
+                  Tái đấu (Ván mới)
                 </button>
               ) : (
-                <p className="online-waiting-note">
-                  Chờ chủ phòng mở ván mới.
-                </p>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={roomApi.requestRematch}
+                  disabled={!peerOnline}
+                >
+                  <GameController size={18} aria-hidden="true" />
+                  Xin tái đấu
+                </button>
               )
             ) : (
-              <button
-                type="button"
-                className="btn btn-ghost danger-text"
-                onClick={() => setConfirmResign(true)}
-                disabled={!peerOnline}
-              >
-                <Flag size={17} aria-hidden="true" />
-                Đầu hàng
-              </button>
+              <div className="control-grid">
+                {state.kind === 'janggi' && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => playAction({ kind: 'janggi-pass' })}
+                    disabled={!canAct || isJanggiInCheck(state.board, state.turn)}
+                  >
+                    <FastForward size={17} aria-hidden="true" />
+                    Bỏ lượt
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-ghost danger-text"
+                  onClick={() => setConfirmResign(true)}
+                  disabled={!peerOnline}
+                >
+                  <Flag size={17} aria-hidden="true" />
+                  Đầu hàng
+                </button>
+              </div>
             )}
 
             {!isHost && (

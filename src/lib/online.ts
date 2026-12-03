@@ -45,9 +45,13 @@ export interface RoomState {
   hostId: string
   hostName: string
   hostKeyHash: string
+  hostFriendCode?: string
   guestId: string | null
   guestName: string | null
+  guestFriendCode?: string | null
   guestOnline: boolean
+  isPublic?: boolean
+  autoStart?: boolean
   size: 9 | 13 | 19
   status: RoomStatus
   game: NetGame
@@ -69,6 +73,7 @@ export interface JoinMessage {
   type: 'join'
   from: string
   name: string
+  friendCode?: string
   ts: number
 }
 
@@ -89,7 +94,7 @@ export interface PresenceMessage {
 }
 
 export interface SignalMessage {
-  type: 'error' | 'info' | 'full' | 'joined'
+  type: 'error' | 'info' | 'full' | 'joined' | 'rematch-request'
   to: string
   message?: string
   ts: number
@@ -112,9 +117,13 @@ export interface BoardRoomState {
   hostId: string
   hostName: string
   hostKeyHash: string
+  hostFriendCode?: string
   guestId: string | null
   guestName: string | null
+  guestFriendCode?: string | null
   guestOnline: boolean
+  isPublic?: boolean
+  autoStart?: boolean
   status: RoomStatus
   state: BoardSnapshot
   createdAt: number
@@ -176,12 +185,66 @@ export function normalizeRoomCode(input: string): string | null {
   if (cleaned.length === 6) return `H${cleaned}`
   if (cleaned.length !== 7) return null
   const prefix = cleaned.charAt(0)
-  if (!['H', 'M', 'C', 'V', 'T', 'S'].includes(prefix)) return null
+  if (!['H', 'M', 'C', 'V', 'T', 'S', 'U', 'O', 'D', 'J'].includes(prefix)) {
+    return null
+  }
   return cleaned
 }
 
 export function roomTopic(code: string, suffix: string): string {
   return `covy/v1/r/${code}/${suffix}`
+}
+
+export function lobbyTopic(code: string): string {
+  return `covy/v1/lobby/${code}`
+}
+
+export function friendPresenceTopic(friendCode: string): string {
+  return `covy/v1/u/${friendCode}/presence`
+}
+
+export function friendInviteTopic(friendCode: string): string {
+  return `covy/v1/u/${friendCode}/invite`
+}
+
+export interface LobbyRoomListing {
+  v: 1
+  code: string
+  kind: OnlineGameKind
+  size?: 9 | 13 | 19
+  hostName: string
+  hostFriendCode?: string
+  createdAt: number
+  updatedAt: number
+}
+
+export interface RoomCreationOptions {
+  isPublic: boolean
+  autoStart: boolean
+}
+
+export function saveRoomOptions(code: string, opts: RoomCreationOptions): void {
+  try {
+    window.localStorage.setItem(`covy.online.opts.${code}`, JSON.stringify(opts))
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function readRoomOptions(code: string): RoomCreationOptions {
+  try {
+    const raw = window.localStorage.getItem(`covy.online.opts.${code}`)
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<RoomCreationOptions>
+      return {
+        isPublic: Boolean(parsed.isPublic),
+        autoStart: Boolean(parsed.autoStart),
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { isPublic: false, autoStart: true }
 }
 
 export function onlineLink(code: string): string {
@@ -234,6 +297,7 @@ export function createEmptyRoom(
   hostName: string,
   hostKeyHash: string,
   size: 9 | 13 | 19,
+  extra?: { hostFriendCode?: string; isPublic?: boolean; autoStart?: boolean },
 ): RoomState {
   const komi = size === 19 ? 7.5 : 6.5
   const game = createGame(size, { komi })
@@ -243,9 +307,13 @@ export function createEmptyRoom(
     hostId,
     hostName,
     hostKeyHash,
+    hostFriendCode: extra?.hostFriendCode,
     guestId: null,
     guestName: null,
+    guestFriendCode: null,
     guestOnline: false,
+    isPublic: extra?.isPublic ?? false,
+    autoStart: extra?.autoStart ?? true,
     size,
     status: 'waiting',
     game: toNetGame(game),
@@ -263,6 +331,7 @@ export function createBoardRoom(
   hostName: string,
   hostKeyHash: string,
   kind: BoardKind,
+  extra?: { hostFriendCode?: string; isPublic?: boolean; autoStart?: boolean },
 ): BoardRoomState {
   return {
     v: 1,
@@ -271,9 +340,13 @@ export function createBoardRoom(
     hostId,
     hostName,
     hostKeyHash,
+    hostFriendCode: extra?.hostFriendCode,
     guestId: null,
     guestName: null,
+    guestFriendCode: null,
     guestOnline: false,
+    isPublic: extra?.isPublic ?? false,
+    autoStart: extra?.autoStart ?? true,
     status: 'waiting',
     state: createBoardSnapshot(kind),
     createdAt: Date.now(),
